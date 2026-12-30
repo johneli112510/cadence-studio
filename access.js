@@ -6,7 +6,7 @@ const error=(message,status=400)=>json({error:message},status)
 const random=()=>crypto.randomUUID().replaceAll('-','')
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(s))),x=>x.toString(16).padStart(2,'0')).join('')
 const equal=(a,b)=>a.length===b.length&&crypto.subtle.timingSafeEqual(encoder.encode(a),encoder.encode(b))
-const valid=id=>/^(owner|[a-f0-9]{32})$/.test(id)
+const valid=id=>typeof id==='string'&&/^(owner|[a-f0-9]{32})$/.test(id)
 const cookie=(s,seconds)=>'__Host-cadence='+s+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+seconds
 const active=s=>s.until>Date.now()
 async function read(bucket,id){
@@ -34,6 +34,10 @@ async function throttle(r,bucket,action,max){
  const next=row?.until>Date.now()?row:{until:Date.now()+600000,n:0}
  return ++next.n<=max&&await bucket.put(key,JSON.stringify(next),{onlyIf:obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'}})
 }
+async function passwordRecord(proof){
+ const salt=random()
+ return {salt,check:await hash(salt+':'+proof)}
+}
 async function api(r,env,url,who){
  const action=url.pathname.slice(9),bucket=env.BOOKS
  if(action==='me'&&r.method==='GET')return who?json({id:who.id}):error('Sign in again.',401)
@@ -41,29 +45,58 @@ async function api(r,env,url,who){
  if(Number(r.headers.get('content-length')||99999)>4096)return error('Request too large.')
  const body=await r.json().catch(()=>null)
  if(!body||typeof body!=='object')return error('Invalid request.')
- if(action==='register'){
-  const name=String(body.name||'').trim(),email=String(body.email||'').trim().toLowerCase()
-  if(!name||name.length>80||email.length>180||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))return error('Enter your name and email.')
+ const email=String(body.email||'').trim().toLowerCase()
+ const proof=body.proof
+ const emailOK=email.length<=180&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+ const proofOK=typeof proof==='string'&&/^[a-f0-9]{64}$/.test(proof)
+ const emailKey='access-email/v1/'+await hash(email)
+ if(action==='register'||action==='convert'){
+  if(!emailOK||!proofOK)return error('Enter your email and password.')
   if(!await throttle(r,bucket,action,10))return error('Too many requests. Try again in 10 minutes.',429)
-  const id=random(),key=random()
-  if(!await write(bucket,id,{name,email,status:'pending',created:Date.now(),secret:await hash(key),sessions:[]}))return error('Please retry.',409)
-  return json({code:id+'.'+key})
+  const convert=action==='convert'
+  let id=random(),user,tag
+  if(convert){
+   const [target,key]=String(body.code||'').trim().split('.')
+   const prior=valid(target)&&target!=='owner'?await read(bucket,target):null
+   if(!prior||prior.user.email!==email||!prior.user.secret||!equal(await hash(key),prior.user.secret)||
+     (prior.user.resetUntil&&prior.user.resetUntil<Date.now()))return error('Check the email and code, or ask the owner for a new reset code.',401)
+   id=target;user=prior.user;tag=prior.tag
+   delete user.secret;delete user.resetUntil;user.sessions=[]
+  }else{
+   const name=String(body.name||'').trim()
+   if(!name||name.length>80)return error('Enter your full name.')
+   user={name,email,status:'pending',created:Date.now(),sessions:[]}
+  }
+  const index=await bucket.get(emailKey)
+  if(index?(await index.json()).id!==id:!await bucket.put(emailKey,JSON.stringify({id}),{onlyIf:{etagDoesNotMatch:'*'}}))
+   return error('Email already registered. Sign in or contact the owner.',409)
+  user.password=await passwordRecord(proof)
+  if(!await write(bucket,id,user,tag))return error('Account changed. Contact the owner.',409)
+  return json({reference:id.slice(0,8),status:user.status})
  }
- if(action==='login'||action==='owner'){
+ if(action==='login'||action==='owner'||action==='setup'){
   if(!await throttle(r,bucket,action,25))return error('Too many attempts. Try again in 10 minutes.',429)
-  const owner=action==='owner',code=String(body.code||'').trim()
-  const [id,key]=owner?['owner',code]:code.split('.')
-  const denied=()=>error('Check your sign-in code.',401)
+  const owner=action!=='login',setup=action==='setup'
+  const denied=()=>error('Check your email and password.',401)
+  if(!emailOK||!proofOK)return denied()
+  let id='owner'
   if(owner){
    if(!env.BOOKS_KEY||env.BOOKS_KEY.length<32)return error('Configure BOOKS_KEY in the Worker first.',503)
-   if(!equal(await hash(key),await hash(env.BOOKS_KEY)))return denied()
-  }else if(!valid(id)||id==='owner'||!key)return denied()
+   if(setup&&!equal(await hash(String(body.code||'').trim()),await hash(env.BOOKS_KEY)))return error('Check the owner key.',401)
+  }else{
+   const index=await bucket.get(emailKey)
+   id=index&&(await index.json()).id
+   if(!id||!valid(id)||id==='owner')return denied()
+  }
   for(let attempt=0;attempt<4;attempt++){
    const record=await read(bucket,id)
-   const user=record?.user||(owner?{status:'approved',sessions:[]}:null)
-   if(!user||(!owner&&!equal(await hash(key),user.secret)))return denied()
-   if(user.status!=='approved')return error(user.status==='pending'?'Awaiting owner approval. Keep your code and try again later.':'Access is disabled. Contact the owner.',403)
-   const binding=owner?await hash(key):null
+   const user=record?.user||(setup?{status:'approved',sessions:[]}:null)
+   if(setup){
+    user.email=email;user.password=await passwordRecord(proof);user.ownerBinding=await hash(env.BOOKS_KEY);user.sessions=[]
+   }else if(!user?.password||user.email!==email||!equal(await hash(user.password.salt+':'+proof),user.password.check)||
+    (owner&&user.ownerBinding!==await hash(env.BOOKS_KEY)))return denied()
+   if(user.status!=='approved')return error(user.status==='pending'?'Awaiting owner approval. Try signing in again later.':'Access is disabled. Contact the owner.',403)
+   const binding=owner?await hash(env.BOOKS_KEY):null
    user.sessions=user.sessions.filter(s=>active(s)&&s.binding===binding&&!(who?.id===id&&s.id===who.slot.id))
    if(user.sessions.length>=2){
     if(owner&&body.replace===true)user.sessions.shift()
@@ -95,6 +128,13 @@ async function api(r,env,url,who){
   const record=await read(bucket,id)
   if(!record)return error('Account missing.',404)
   const {user,tag}=record
+  if(action==='reset'){
+   const code=random()
+   user.secret=await hash(code);user.resetUntil=Date.now()+1800000
+   user.sessions=[];delete user.password
+   if(await write(bucket,id,user,tag))return json({code:id+'.'+code})
+   continue
+  }
   if(action==='logout'||action==='release'){
    user.sessions=user.sessions.filter(s=>s.id!==(action==='logout'?who.slot.id:body.slot))
   }else if(action==='approve'||action==='disable'){
@@ -112,7 +152,7 @@ export async function access(r,env,serve){
   if(path.startsWith('/account/'))return api(r,env,url,who).catch(()=>error('Account service unavailable.',503))
   if(path==='/admin'||path==='/admin/'||path==='/login'||!who){
    if(path.startsWith('/api/')||(!who&&!['/','/index.html','/login','/admin','/admin/'].includes(path)))return error('Sign in required.',401)
-   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login'),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"}})
+   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login'),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
   }
   if(path.startsWith('/api/')&&who.id!=='owner'&&(r.method!=='GET'||path==='/api/private-scores'||r.headers.has('Authorization')||url.searchParams.has('manage')))return error('Owner only.',403)
   const res=await serve()

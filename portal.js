@@ -20,28 +20,44 @@ const client=String.raw`function client(mode){
    try{await fn()}catch(e){msg.textContent=e.message;msg.scrollIntoView()}finally{btn.disabled=false}}
   return btn
  }
- function login(register=false){
-  const owner=mode==='owner'
+ async function passwordProof(email,password){
+  const enc=new TextEncoder()
+  const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits'])
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:enc.encode('cadence-v1|'+mode+'|'+email)},key,256)
+  return Array.from(new Uint8Array(bits),x=>x.toString(16).padStart(2,'0')).join('')
+ }
+ function login(step='login'){
+  const owner=mode==='owner',register=step==='register',changing=step!=='login',reset=step==='convert'||step==='setup'
   msg.textContent=''
-  app.innerHTML='<section><h1>'+(register?'Request access':owner?'Owner sign-in':'Welcome back')+'</h1><form>'+
-  (register?'<p>Save your personal code on the next screen. You can sign in after the owner approves your request.</p><label>Full name<input name="fullname" autocomplete=name maxlength=80 required></label><label>Email<input type=email name=email autocomplete=email maxlength=180 required></label>':
-  '<label>'+(owner?'Existing book upload key':'Personal sign-in code')+'<input name=code type=password autocomplete=current-password required></label>')+
-  '<button>'+(register?'Request approval':'Sign in')+'</button></form></section>'+
-  (owner?'<a href="/">Student sign-in</a>':'<a href="/admin">Owner sign-in</a>')
+  const title=register?'Request access':reset?(owner?'Set owner password':'Set password'):owner?'Owner sign-in':'Welcome back'
+  app.innerHTML='<section><h1>'+title+'</h1><form method=post>'+
+   (register?'<label>Full name<input name=fullname autocomplete=name maxlength=80 required></label>':'')+
+   '<label>Email<input type=email name=email autocomplete=username maxlength=180 required></label>'+
+   (reset?'<label>'+(owner?'Existing book upload key':'Previous sign-in code or reset code')+'<input name=code type=password autocomplete=off required></label>':'')+
+   '<label>'+(changing?'New password':'Password')+'<input name=password type=password autocomplete='+(changing?'new-password':'current-password')+' maxlength=256 required></label>'+
+   (changing?'<small>Use at least 15 characters. A memorable phrase works well.</small><label>Confirm password<input name=confirm type=password autocomplete=new-password maxlength=256 required></label>':'')+
+   '<button>'+(register?'Request approval':reset?'Save password':'Sign in')+'</button></form></section>'+
+   (owner?'<a href="/">Student sign-in</a>':'<a href="/admin">Owner sign-in</a>')
   const form=app.querySelector('form')
-  if(!owner)form.append(button(register?'Back to sign-in':'Register',()=>login(!register),true))
+  if(changing)form.append(button('Back to sign-in',()=>login(),true))
+  else{
+   if(!owner)form.append(button('Register',()=>login('register'),true))
+   const extra=button(owner?'Set up or recover owner access':'Use an old code or reset password',()=>login(owner?'setup':'convert'),true)
+   extra.style.cssText='background:none;padding:5px 0;font-size:14px;text-decoration:underline;display:block;margin-top:16px'
+   form.append(extra)
+  }
   form.onsubmit=async e=>{
    e.preventDefault();msg.textContent=''
    const btn=form.querySelector('button');btn.disabled=true
    try{
-    if(!register){
-     await post(owner?'owner':'login',{code:form.elements.code.value})
-     location.replace(owner?'/admin':'/');return
-    }
-    const {code}=await post('register',{name:form.elements.fullname.value,email:form.elements.email.value})
-    app.innerHTML='<section><h1>Awaiting approval</h1><p>Save this private code in your password manager now. It is shown only once. No email will be sent.</p><textarea readonly rows=4 aria-label="Personal sign-in code"></textarea><div></div><p>Tell the owner only your request reference <b></b> so they can confirm your identity.</p><a href="/">Return to sign-in</a></section>'
-    app.querySelector('textarea').value=code;app.querySelector('b').textContent=code.slice(0,8)
-    app.querySelector('div').append(button('Copy code',async()=>{app.querySelector('textarea').select();await navigator.clipboard.writeText(code);msg.textContent='Copied.'}))
+    const fields=form.elements,email=fields.email.value.trim().toLowerCase(),password=fields.password.value
+    if(changing&&Array.from(password).length<15)throw Error('Use at least 15 characters.')
+    if(changing&&password!==fields.confirm.value)throw Error('Passwords do not match.')
+    const proof=await passwordProof(email,password)
+    const result=await post(owner&&!changing?'owner':step,{email,proof,name:fields.fullname?.value,code:fields.code?.value})
+    if(!changing||owner){location.replace(owner?'/admin':'/');return}
+    login();app.querySelector('[name=email]').value=email
+    msg.textContent=register?'Request received. Confirm reference '+result.reference+' with the owner. Sign in after approval.':'Password saved. Sign in with your email and password.'
    }catch(err){msg.textContent=err.message}finally{btn.disabled=false}
   }
  }
@@ -75,6 +91,14 @@ const client=String.raw`function client(mode){
     }
     card.append(sessions)
    }
+   if(filter!=='disabled')card.append(button('Reset password',async()=>{
+    if(!confirm('Verify the student first. Resetting will sign them out and disable their old password. Continue?'))return
+    const result=await post('reset',{id:user.id})
+    const label=document.createElement('label')
+    label.textContent='Send privately to the verified student. Valid once for 30 minutes.'
+    const field=document.createElement('textarea')
+    field.readOnly=true;field.value=result.code;label.append(field);card.append(label);field.select()
+   },true))
    list.append(card)
   }
  }
