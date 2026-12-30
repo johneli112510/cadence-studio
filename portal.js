@@ -1,6 +1,6 @@
 export function portal(mode){
  return `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cadence · Access</title>
- <style>*{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#193e34;font:16px/1.55 system-ui}main{width:min(92%,${mode==='dashboard'?840:460}px);margin:6vh auto}h1,.logo{font:36px Georgia;margin:12px 0}.logo{font-size:25px;font-weight:bold}section,article{background:white;border:1px solid #dedfd6;border-radius:18px;padding:clamp(15px,4vw,28px);margin:16px 0;overflow-wrap:anywhere}input,textarea,button{font:inherit;border-radius:10px;padding:12px}input,textarea{width:100%;border:1px solid #bdc9c1;margin:5px 0 16px}button{border:0;background:#194d40;color:white;cursor:pointer;margin:4px 5px 4px 0}button:disabled{opacity:.5}.alt{background:#e7eee8;color:#194d40}a{color:#194d40}small,summary{display:block;color:#576c63}summary{cursor:pointer;text-decoration:underline}#msg{color:#913e23}h3{margin:4px 0}label{display:block}p{margin:12px 0}details{margin-top:12px}</style>
+ <style>*{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#193e34;font:16px/1.55 system-ui}main{width:min(92%,${mode==='dashboard'?840:460}px);margin:6vh auto}h1,.logo{font:36px Georgia;margin:12px 0}.logo{font-size:25px;font-weight:bold}section,article{background:white;border:1px solid #dedfd6;border-radius:18px;padding:clamp(15px,4vw,28px);margin:16px 0;overflow-wrap:anywhere}input,textarea,button{font:inherit;border-radius:10px;padding:12px}input,textarea{width:100%;border:1px solid #bdc9c1;margin:5px 0 16px}button{border:0;background:#194d40;color:white;cursor:pointer;margin:4px 5px 4px 0}button:disabled{opacity:.5}.alt{background:#e7eee8;color:#194d40}a{color:#194d40}small,summary{display:block;color:#576c63}summary{cursor:pointer;text-decoration:underline}#msg{color:#913e23}h3{margin:4px 0}label{display:block}p{margin:12px 0}details{margin-top:12px}#users{background:none;border:none;padding:0}#tabs{display:flex;flex-wrap:wrap;gap:5px}#tabs button,article button{font-size:14px;padding:11px;margin:4px 3px 4px 0}article small{margin:8px 0}article p{margin:3px 0}.record{border-top:1px solid #dddcd3;margin-top:18px;padding-top:16px}.course{display:grid;grid-template-columns:85px 1fr 35px;gap:10px;align-items:center;text-decoration:none}.course progress{width:100%;accent-color:#256550}.record details{border-bottom:1px solid #ecebe4;padding-bottom:10px}.record summary{font-weight:600}.record input{margin-top:12px}@media(max-width:490px){#tabs{display:grid;grid-template-columns:1fr 1fr}main{margin-top:24px}} </style>
  <main><div class=logo>♫ Cadence</div><div id=app></div><p id=msg role=status></p></main>
  <script>(${client})('${mode}')</script></html>`
 }
@@ -62,26 +62,87 @@ const client=String.raw`function client(mode){
   }
  }
  let users=[],filter='pending'
+ const instruments=['Piano','Violin','Guitar','Singing','Flute','Drums']
+ const level=['Beginner','Intermediate','Advanced','Performance']
+ function node(tag,text,cls){
+  const el=document.createElement(tag)
+  el.textContent=text
+  if(cls)el.className=cls
+  return el
+ }
+ function date(at){return new Date(at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}
+ function history(container,title,rows){
+  const details=node('details','')
+  details.append(node('summary',title+' ('+rows.length+')'))
+  for(const row of rows){
+   details.append(node('small',date(row.at)),node('p',row.text))
+  }
+  container.append(details)
+ }
+ async function profile(user,box){
+  box.hidden=!box.hidden
+  if(box.hidden)return
+  box.replaceChildren(node('p','Loading student record…'))
+  try{
+   const {report,events}=await post('profile',{id:user.id})
+   box.replaceChildren()
+   if(report){
+    const count=report.courses.reduce((n,c)=>n+c.done.length,0)
+    const passed=report.courses.reduce((n,c)=>n+c.passed.length,0)
+    box.append(node('h3',count+' / 36 lessons · '+passed+' / 24 juries'))
+    box.append(node('small','Synced progress · Jury results are self-assessed.'))
+    for(const [i,c] of report.courses.entries()){
+     const d=node('details',''),label=node('summary','')
+     const meter=document.createElement('progress')
+     meter.max=6;meter.value=c.done.length;meter.setAttribute('aria-label',instruments[i]+' lessons')
+     label.append(node('span',instruments[i]),meter,node('span',c.done.length+'/6'))
+     label.className='course';d.append(label)
+     d.append(node('small',c.done.length?c.done.sort((a,b)=>a.lesson-b.lesson).map(x=>'Lesson '+x.lesson+' · '+x.date).join('  /  '):'No completed lessons'))
+     level.forEach((name,k)=>{
+      const best=c.best[k+1]
+      d.append(node('p',name+' · '+(best===undefined?'No reading score':best+'% best reading')+(c.passed.includes(k+1)?' · Jury passed':'')))
+     })
+     box.append(d)
+    }
+    history(box,'Recent learning activity',report.activity)
+   }else box.append(node('p','Learning data unavailable. Refresh to retry.'))
+   history(box,'Account activity',[...events,{at:user.created,text:'Registration requested'}])
+   const edit=node('details',''),field=document.createElement('input')
+   field.value=user.name;field.maxLength=80;field.setAttribute('aria-label','Student name')
+   edit.append(node('summary','Edit student name'),field,button('Save name',async()=>{
+    await post('rename',{id:user.id,name:field.value});await refresh()
+   }))
+   box.append(edit)
+  }catch(e){box.textContent=e.message}
+ }
  function show(){
   const list=document.querySelector('#users')
   list.replaceChildren()
-  const selected=users.filter(u=>u.status===filter)
-  if(!selected.length)list.textContent='No '+filter+' accounts.'
+  const q=document.querySelector('#search').value.toLowerCase().trim()
+  const selected=users.filter(u=>(filter==='all'||u.status===filter)&&[u.name,u.email,u.id.slice(0,8)].some(v=>v.toLowerCase().includes(q)))
+  if(!selected.length)list.textContent=q?'No matching students.':'No accounts in this group.'
   for(const user of selected){
    const card=document.createElement('article')
    card.innerHTML='<small></small><h3></h3><p></p>'
-   card.querySelector('small').textContent=user.id.slice(0,8)+' · '+new Date(user.created).toLocaleDateString()
+   card.querySelector('small').textContent=user.status.toUpperCase()+' · '+user.id.slice(0,8)+' · '+new Date(user.created).toLocaleDateString()
    card.querySelector('h3').textContent=user.name
    card.querySelector('p').textContent=user.email
+   const box=node('div','','record');box.hidden=true
+   card.append(node('small',user.lastLogin?'Last sign-in · '+date(user.lastLogin):'No sign-in recorded'))
+   const toggle=button('View profile',async()=>{
+    await profile(user,box);toggle.textContent=box.hidden?'View profile':'Close profile'
+    toggle.setAttribute('aria-expanded',String(!box.hidden))
+   },true)
+   card.append(toggle)
    function action(label,path,slot){
     return button(label,async()=>{
      if(!confirm(label+' for '+user.name+'?'))return
      await post(path,{id:user.id,slot});await refresh()
     },path!=='approve')
    }
-   if(filter!=='approved')card.append(action(filter==='pending'?'Approve':'Restore','approve'))
-   if(filter!=='disabled')card.append(action(filter==='pending'?'Decline':'Suspend','disable'))
-   if(filter==='approved'){
+   if(user.status!=='approved')card.append(action(user.status==='pending'?'Approve':'Restore','approve'))
+   if(user.status!=='disabled')card.append(action(user.status==='pending'?'Decline':'Suspend','disable'))
+   if(user.status==='approved'){
     const sessions=document.createElement('details')
     sessions.innerHTML='<summary>'+user.sessions.length+' of 2 browser sessions</summary>'
     for(const s of user.sessions){
@@ -89,9 +150,10 @@ const client=String.raw`function client(mode){
      info.textContent=new Date(s.started).toLocaleString()+' · '+s.agent
      sessions.append(info,action('Sign out browser','release',s.id))
     }
+    if(user.sessions.length>1)sessions.append(action('Sign out all browsers','releaseAll'))
     card.append(sessions)
    }
-   if(filter!=='disabled')card.append(button('Reset password',async()=>{
+   if(user.status!=='disabled')card.append(button('Reset password',async()=>{
     if(!confirm('Verify the student first. Resetting will sign them out and disable their old password. Continue?'))return
     const result=await post('reset',{id:user.id})
     const label=document.createElement('label')
@@ -99,7 +161,7 @@ const client=String.raw`function client(mode){
     const field=document.createElement('textarea')
     field.readOnly=true;field.value=result.code;label.append(field);card.append(label);field.select()
    },true))
-   list.append(card)
+   card.append(box);list.append(card)
   }
  }
  async function refresh(){
@@ -109,15 +171,20 @@ const client=String.raw`function client(mode){
    all.push(...result.users);cursor=result.cursor
   }while(cursor)
   users=all.sort((a,b)=>b.created-a.created)
+  renderTabs()
+ }
+ function renderTabs(){
+  document.querySelector('#overview').textContent=users.length+' accounts · '+users.reduce((n,u)=>n+u.sessions.length,0)+' active browser sessions'
   const nav=document.querySelector('#tabs');nav.replaceChildren()
-  for(const key of ['pending','approved','disabled']){
-   const btn=button(key[0].toUpperCase()+key.slice(1)+' ('+users.filter(u=>u.status===key).length+')',()=>{filter=key;refresh().catch(e=>msg.textContent=e.message)},key!==filter)
+  for(const key of ['pending','approved','disabled','all']){
+   const btn=button(key[0].toUpperCase()+key.slice(1)+' ('+users.filter(u=>key==='all'||u.status===key).length+')',()=>{filter=key;renderTabs()},key!==filter)
    nav.append(btn)
   }
   show()
  }
  if(mode!=='dashboard')return login()
- app.innerHTML='<h1>Student access</h1><a href="/">Open studio →</a><p>Emails are self-reported. Confirm the eight-character reference with the student before approving.</p><div id=tabs></div><section id=users>Loading…</section>'
+ app.innerHTML='<h1>Student dashboard</h1><p id=overview></p><a href="/">Open studio →</a><p>Emails are self-reported. Confirm the eight-character reference with the student before approving.</p><input type=search id=search aria-label="Find a student" placeholder="Name, email or reference"><div id=tabs></div><section id=users>Loading…</section>'
+ document.querySelector('#search').oninput=show
  app.append(button('Refresh',refresh,true),button('Sign out',async()=>{await post('logout');location.replace('/admin')},true))
  refresh().catch(e=>msg.textContent=e.message)
 }`

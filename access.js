@@ -1,4 +1,4 @@
-import {workspace} from './workspace.js'
+import {workspace,learningReport} from './workspace.js'
 import {portal} from './portal.js'
 const prefix='access/v1/',encoder=new TextEncoder()
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'}
@@ -14,6 +14,9 @@ async function read(bucket,id){
  const obj=await bucket.get(prefix+id)
  if(!obj)return null
  return {user:await obj.json(),tag:obj.etag}
+}
+function audit(user,event){
+ user.events=[{at:Date.now(),text:event},...(user.events||[])].slice(0,40)
 }
 async function write(bucket,id,user,tag){
  return bucket.put(prefix+id,JSON.stringify(user),{onlyIf:tag?{etagMatches:tag}:{etagDoesNotMatch:'*'}})
@@ -103,6 +106,7 @@ async function api(r,env,url,who){
     if(owner&&body.replace===true)user.sessions.shift()
     else return json({error:'Two browsers are already signed in. Sign out on one or ask the owner to release a session.',replace:owner},409)
    }
+   if(!owner){user.lastLogin=Date.now();audit(user,'Signed in')}
    const raw=random(),seconds=owner?28800:604800
    user.sessions.push({id:random(),hash:await hash(raw),binding,until:Date.now()+seconds*1000,started:Date.now(),agent:(r.headers.get('User-Agent')||'Browser').slice(0,180)})
    if(await write(bucket,id,user,record?.tag))return json({ok:true},200,cookie(id+'.'+raw,seconds))
@@ -118,8 +122,8 @@ async function api(r,env,url,who){
   for(const obj of page.objects){
    const id=obj.key.slice(prefix.length)
    if(id==='owner'||!valid(id))continue
-   const {name,email,created,status,sessions}=(await read(bucket,id)).user
-   users.push({id,name,email,status,created,sessions:sessions.filter(active).map(({id,agent,started})=>({id,agent,started}))})
+   const {name,email,created,status,sessions,lastLogin}=(await read(bucket,id)).user
+   users.push({id,name,email,status,created,lastLogin,sessions:sessions.filter(active).map(({id,agent,started})=>({id,agent,started}))})
   }
   return json({users,cursor:page.truncated?page.cursor:null})
  }
@@ -129,16 +133,30 @@ async function api(r,env,url,who){
   const record=await read(bucket,id)
   if(!record)return error('Account missing.',404)
   const {user,tag}=record
+  if(action==='profile'){
+   let report=null
+   try{report=await learningReport(env.WORKSPACE,id)}catch{}
+   return json({report,events:user.events||[]})
+  }
   if(action==='reset'){
+   audit(user,'Owner issued password reset')
    const code=random()
    user.secret=await hash(code);user.resetUntil=Date.now()+1800000
    user.sessions=[];delete user.password
    if(await write(bucket,id,user,tag))return json({code:id+'.'+code})
    continue
   }
-  if(action==='logout'||action==='release'){
+  if(action==='rename'){
+   const name=String(body.name||'').trim()
+   if(!name||name.length>80)return error('Enter a name up to 80 characters.')
+   user.name=name;audit(user,'Name updated')
+  }else if(action==='releaseAll'){
+   user.sessions=[];audit(user,'Owner signed out all browsers')
+  }else if(action==='logout'||action==='release'){
+   if(id!=='owner')audit(user,action==='logout'?'Signed out':'Owner signed out a browser')
    user.sessions=user.sessions.filter(s=>s.id!==(action==='logout'?who.slot.id:body.slot))
   }else if(action==='approve'||action==='disable'){
+   audit(user,action==='approve'?(user.status==='disabled'?'Access restored':'Approved'):(user.status==='pending'?'Declined':'Suspended'))
    user.status=action==='approve'?'approved':'disabled'
    if(action==='disable')user.sessions=[]
   }else return error('Unknown action.',404)

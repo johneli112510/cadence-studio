@@ -54,3 +54,21 @@ export async function workspace(r,env,id){
  if(base&&/^[0-9a-f-]{36}$/.test(base)&&item.startsWith('ink/'))await env.BOOKS.delete(path+base).catch(()=>{})
  return reply({revision})
 }
+
+// Owner reports use an explicit projection, never the general workspace payload.
+export async function learningReport(db,id){
+ await db.prepare(schema).run()
+ const {results}=await db.prepare("SELECT item,data FROM workspace_items WHERE account=? AND data NOT IN ('null','@') AND (item GLOB 'done/*' OR item GLOB 'terms/*/passed' OR item GLOB 'terms/*/best')").bind(id).all()
+ const courses=Array.from({length:6},()=>({done:[],passed:[],best:{}}))
+ for(const row of results){
+  const [group,index,field]=row.item.split('/'),n=Number(index),value=JSON.parse(row.data)
+  if(group==='done'&&value)courses[Math.floor(n/6)].done.push({lesson:n%6+1,date:value})
+  if(group==='terms'){
+   const course=courses[Math.floor(n/4)]
+   if(field==='passed'&&value===true)course.passed.push(n%4+1)
+   if(field==='best'&&typeof value==='number')course.best[n%4+1]=value
+  }
+ }
+ const events=await db.prepare("SELECT item,data FROM workspace_items WHERE account=? AND item GLOB 'activity/*' AND data NOT IN ('null','@') AND length(data)<1500 ORDER BY item DESC LIMIT 50").bind(id).all()
+ return {courses,activity:events.results.map(r=>({at:Number(r.item.slice(9,22)),text:JSON.parse(r.data)}))}
+}
