@@ -5,6 +5,8 @@
 @media(max-width:640px){header>div{height:auto;flex-direction:column;padding:12px 0;gap:8px}nav{gap:1px}nav button{padding:9px 13px}main{padding-top:18px}.hero{padding:25px 21px}.wave{width:85%;opacity:.22}.copy{width:100%}h1{font-size:36px}h2{font-size:26px}.grid{gap:10px}.photo{height:92px}.info{padding:13px}.circle{display:none}h3{font-size:23px}.info p,.muted{font-size:12px}.heading{margin-top:15px}.panel,.item{padding:15px}.item{font-size:15px}.heading .muted{max-width:100px;text-align:right}.tools{gap:9px}.lesson p,li{font-size:16px}ol{padding-left:22px}}
 .beats{display:grid;grid-template-columns:54px repeat(8,minmax(0,1fr));gap:3px;margin:18px 0;font-size:13px;text-align:center;line-height:34px}.beats span{background:#efece3;border-radius:6px;color:#878a85}.beats .strike{background:#225947;color:white}.beats .current{background:#f3cd85;color:#193b32;border-radius:6px}.pads{display:grid;grid-template-columns:repeat(4,1fr)}.pads button{padding:15px 1px;margin:2px;touch-action:manipulation}.pads button:active{background:#f3cd85}
 @media(max-width:360px){.pads{grid-template-columns:1fr 1fr}}
+.ref{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;padding:13px;background:#eaf0e7;margin:7px 0;border-radius:10px}.ref span{font-size:20px}.reader{width:min(970px,97vw);padding:12px}.paper{height:68vh;overflow:auto;background:#eee}.paper img{display:block}summary{cursor:pointer}.reading p{color:#243e33}
+@media(max-width:520px){nav button{padding:9px 8px;font-size:13px}.reader button{padding:11px}.reader b{font-size:14px}}
 </style>
 <header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div class=avatar>♫</div></div></header><main></main><dialog></dialog>
 <script>
@@ -50,7 +52,6 @@ Your first groove|HK H HS H HK H HS H|Play all eight hi-hat strokes with your ri
 Offbeat kick|HK H HS HK H HK HS H|Keep the snare on beats 2 and 4. Count the kick on 1, the “and” after 2 and the “and” after 3.|Practice only the kick against a steady hi-hat. Leave the kick silent on 3. Add the snare once your foot feels independent.|Play four bars without moving the snare away from 2 and 4.
 A two-beat fill|HK H HS H S S T T|Play the groove for two beats. On beat 3 leave the hi-hat and play right-left on snare, then right-left on a low tom on beat 4.|Use a second cushion for the tom if needed. Loop the bar and land on kick and hi-hat together on the next 1.|Play three bars of the basic groove, then one bar with the fill. Return to the groove at the same tempo.`.split('\n').map(l=>l.split('|')))
 const lessonCount=courses.flat().length
-const reading=['Adult Piano Adventures, Book 1','String Builder Violin, Book 1','Guitar Scales – Complete Fretboard Diagrams','Bayan Umawit Song Book','Flute Essential Elements, Book 1','Drum Book']
 const kit={H:'Hi-hat',S:'Snare',K:'Kick',T:'Tom'}
 let drumTimer,bar
 function hit(k){
@@ -104,7 +105,7 @@ function loopDrums(){
  step()
 }
 
-const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),seq=n=>Array.from({length:n},(_,i)=>i),labels=['Studio','Lessons','Progress'],tools=['Metronome','Pitch player','Practice timer'],paths=['M5 21L9 3h6l4 18zM12 16l8-13M8 16h8','M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3h3M20 15a3 3 0 1 1-3-3h3','M12 5a8 8 0 1 1-.01 0M12 5V2M9 2h6M12 9v5l3 1']
+const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),seq=n=>Array.from({length:n},(_,i)=>i),labels=['Studio','Lessons','Progress','Books'],tools=['Metronome','Pitch player','Practice timer'],paths=['M5 21L9 3h6l4 18zM12 16l8-13M8 16h8','M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3h3M20 15a3 3 0 1 1-3-3h3','M12 5a8 8 0 1 1-.01 0M12 5V2M9 2h6M12 9v5l3 1']
 let state={done:{},notes:{},last:0,bpm:60},ctx,tick,play,voice,shift=0,pitch=60,remaining=300
 try{Object.assign(state,JSON.parse(localStorage.cadence1||'{}'))}catch{}
 function save(){try{localStorage.cadence1=JSON.stringify(state)}catch{if(!$('#warn'))document.body.insertAdjacentHTML('afterbegin','<div id=warn>Storage unavailable. Progress lasts until this page closes.</div>')}}
@@ -115,24 +116,122 @@ function card(n,c){return `<button class=card onclick="go('course/${c}')"><div c
 function go(h){location.hash=h}
 function listing(c){return courses[c].map(([t],i)=>`<button class="row item" onclick="go('lesson/${6*c+i}')"><small>${state.done[c*6+i]?'&#10003;':'0'+(i+1)}</small><div>${t}</div><span class=muted>${i<3?'Basics':'Technique'}</span> ›</button>`).join('')}
 function flute(){return `<details class=panel open><summary>Concert flute fingerings</summary><p>Hold the left B thumb key and right E♭ pinky key for all five notes. Read each hand from index to middle to ring finger. Filled circles mean press.</p>${['B4','A4','G4','F4','E4'].map((n,i)=>`<div style="font:17px/2 monospace">${n}　 L ${('●'.repeat(i+1)+'○○○○○').slice(0,3)}　 R ${('●'.repeat(i+1)+'○○○○○').slice(3,6)}</div>`).join('')}</details>`}
+const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams']
+const study=`0-9 0-10 0-18|Look at the hand photos. Place your right thumb on C and check the finger numbers before adding F and G. Can you find C again from a different pair of black keys?
+4-14 0-10|Compare the two hands in the C–D–E groups. Try the printed left-hand fingering first. Then extend to five keys with finger 5 on C and describe what changed.
+4-122 3-1|Locate C major in the chart. Trace just the first octave of the right-hand scale on the page. Circle the thumb crossing mentally, then play it without looking down.
+0-57 4-41|Start with the C chord illustration. Identify root, third and fifth. Play only the outer two notes, then add the missing middle note and listen to the change.
+0-29 4-24|Point to the upper and lower staves. Follow the first measure with one finger per staff. Now tap the two bass entries of the app exercise while naming the upper notes.
+4-136 0-57|Find the C chord in different positions. Say which pitch is lowest each time. Apply this to the last two chords of the lesson and identify the note that stays in place.
+5-4 5-5 5-6|Find the four strings on the instrument drawing. Play the middle pair first, then the outside pair. Name each string before you pluck it.
+5-5 5-8|Trace the bow direction on the middle strings. Use the whole-note page to plan four slow counts per bow. Check whether the tip and frog take the same time.
+5-10 5-12|Compare the two first-finger diagrams. Name the new pitch on each string, then alternate the two finger placements without letting your wrist collapse.
+5-13 5-16|Find the second and third fingers on D. Compare the gap from E to F♯ with the gap from F♯ to G. Play both slowly and hear which is smaller.
+5-5 5-6|Choose two adjacent strings from the drawings. Change the bow level silently four times. Add one short stroke at each level, then try the next pair.
+5-14 5-17 5-19 3-1|Check the two sharps in D major. Locate C♯ and D on the A string, then borrow the two-note bowing idea for the ascending scale.
+6-4 6-18|Orient the diagram by the thin and thick E strings. Read the six open strings from the bottom line upward, then pluck them in that order.
+6-5 6-18|Trace open E, fret 1 and fret 3 along the top line of the C major diagram. Find the same three pitch names on another string and compare their registers.
+6-6 3-1|Find the E minor diagram and the E minor row of the chart. Pick out E, G and B on the first three frets including open strings. Which string gives the lowest root?
+6-5 6-6|Compare the red roots for A minor and E minor. Locate each open bass note. Play only the bass change twice before you add the remaining chord tones.
+6-19 6-6|Use the timing advice at the end of the book. Set a slow pulse, mute the strings and count the upstrokes aloud. Repeat on Em and keep the same hand motion.
+6-5 6-18|Read the bottom A minor diagram. Trace the pitches on strings 5, 3, 2 and 1 for your Am shape. Say the pitch names in picking order before playing.
+2-3|Use only the posture and airflow section as a breathing exercise. Feel a quiet stream on your palm, then change to a gentle hum. Keep your normal singing mouth position.
+0-23 3-1|Use the keyboard picture to visualize a small step. Sing C to D, then compare it with C to E in the lesson. Which jump sounds wider? Choose a comfortable octave.
+3-1|Look up D major and name its two sharps. Which one occurs in the five-note exercise? Keep that pitch steady as you switch from oo to ah.
+4-22 2-20|Compare the articulation symbols with the flute slur. Trace one curve while singing several pitches on a single vowel. Listen for any gaps between notes.
+0-23 0-24|Compare a step with a skip on the keyboard. Sing each from the same home note. Predict the third before checking it with the pitch player.
+0-57 3-1|Find C major and its relative minor. Identify the bottom and middle notes of the C triad, then hum the bottom note while the upper note plays. Move both voices up one scale step.
+2-3 2-47|Compare your lip placement with the headjoint guidance, then locate B natural in the lowest row of the first fingering chart. Check the thumb key before you play.
+2-47|Read the first-octave B, A and G diagrams. Name the finger that changes at each step, then practice silently before using air.
+2-20|Find the two-note slur and the four-note slur. Play G to A in one breath, then connect four notes. Check that only the first note starts with the tongue.
+2-11 2-3|Locate the paired eighth notes. Play the app exercise once at its usual speed, then fit two light attacks into each metronome beat.
+2-47|Compare the E, F and G diagrams in the same row. Cover the printed names and try to identify each by the right-hand fingers alone.
+2-19 2-20|Try a sustained tone from the warm-up page. Keep that same air flow through the climb to B, then follow one long imaginary slur back down.
+1-4 1-11|Check your grip against the illustrations. Count one bar from the snare page aloud before tapping it. Leave space between strokes for the rebound.
+1-10 1-11|Find the quarter note and eighth note values. Play four even taps, then eight in the same amount of time. Keep your foot on the four main beats.
+1-17 1-18|Compare exercises 5.2 and 5.3. Identify the hand that plays beats 2 and 4. Remove the hi-hat and combine the remaining kick and snare parts.
+1-18|Play exercise 5.4 with four hi-hat taps. Then add the four offbeat taps to match the app. Check that the bass drum and snare stay in place.
+1-20|Find variation 7.3. Point to each low notehead and count its position aloud. Compare your count to the kick row, then play along for four loops.
+1-22 1-23|Look at where the groove gives way to a fill. Count the transition aloud. Move the last two strokes to the tom and listen for a precise return to beat one.`.split('\n').map(s=>{let [refs,prompt]=s.split('|');return [refs.split(' '),prompt]})
+const embedded=document.getElementById('privatePages')
+let scans=embedded?JSON.parse(embedded.textContent):null
+const allRefs=[...new Set(study.flatMap(s=>s[0]))]
+function pageTitle(key){let [i,n]=key.split('-');return titles[i]+' · PDF p. '+n}
+function bookPanel(id){
+ let [keys,task]=study[id]
+ return `<section class="panel reading"><small>Book practice${id>=18&&id<24?' · Adapted for voice':''}</small><p>${task}</p>
+ ${keys.map(k=>`<button class=ref data-ref="${k}" onclick="readPage('${k}')">${pageTitle(k)} <span>›</span></button>`).join('')}
+ ${scans?'':'<p class=muted>To view scans here, load your private Cadence HTML file from Books.</p><button class=outline onclick="go(\'books\')">Set up books</button>'}</section>`
+}
+function shelf(){
+ return `<div class=lesson><h1>Practice books</h1><p>Seven references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>
+ <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Connect your pages</h3><p>Select Cadence-1.2.0-Private.html once to load all seven sets of pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
+ ${titles.map((t,i)=>`<details class=panel><summary><b>${t}</b></summary>${study.map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[Math.floor(j/6)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[Math.floor(j/6)][j%6][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
+}
+function readPage(k){
+ if(!scans)return go('books')
+ let keys=study[state.last][0],j=keys.indexOf(k)
+ modal.className='reader'
+ modal.innerHTML=`<div class=row><b>${pageTitle(k)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
+ <div class=row><button onclick="zoomPage(-1)">−</button><button onclick="zoomPage(0)">Fit width</button><button onclick="zoomPage(1)">+</button>
+ ${keys.length>1?`<button class=primary onclick="readPage('${keys[(j+1)%keys.length]}')">${j+1}/${keys.length} ›</button>`:''}</div>
+ <div class=paper><img alt="${pageTitle(k)}" style="width:100%"></div>`
+ $('.paper img').src='data:image/jpeg;base64,'+scans[k]
+ if(!modal.open)modal.showModal()
+}
+function zoomPage(by){const im=$('.paper img');im.style.width=(by?Math.min(400,Math.max(100,parseInt(im.style.width)+50*by)):100)+'%'}
+function localPages(mode,data){return new Promise((resolve,reject)=>{
+ let r=indexedDB.open('cadenceReading',1)
+ r.onupgradeneeded=()=>r.result.createObjectStore('pages')
+ r.onerror=()=>reject(r.error)
+ r.onsuccess=()=>{
+  const db=r.result,tx=db.transaction('pages',mode==='get'?'readonly':'readwrite'),st=tx.objectStore('pages')
+  const request=mode==='put'?st.put(data,'v1'):st[mode]('v1')
+  tx.oncomplete=()=>{db.close();resolve(request.result)}
+  tx.onabort=()=>{db.close();reject(tx.error)}
+ }
+})}
+async function importPages(file){
+ if(!file)return
+ const feedback=t=>{if($('#status'))$('#status').textContent=t}
+ feedback('Checking pages…')
+ try{
+  if(file.size>40000000)throw Error()
+  const html=await file.text(),tag='<script id="privatePages" type="application/json">',i=html.indexOf(tag)
+  if(i<0)throw Error()
+  let data=JSON.parse(html.slice(i+tag.length,html.indexOf('<',i+tag.length)))
+  if(!allRefs.every(k=>typeof data[k]==='string'&&data[k].startsWith('/9j/')))throw Error()
+  scans=Object.fromEntries(allRefs.map(k=>[k,data[k]]))
+  let saved=true
+  try{await localPages('put',scans)}catch{saved=false}
+  if(location.hash==='#books'){render();feedback(saved?'Ready for practice.':'Pages available for this session only.')}
+ }catch{feedback('Choose the original Cadence 1.2.0 private HTML file.')}
+}
+async function removePages(){
+ try{await localPages('delete');scans=null;render()}catch{$('#status').textContent='Unable to clear storage. Check browser permissions.'}
+}
+if(!embedded)localPages('get').then(data=>{if(data&&!scans){scans=data;if($('#status')||$('.reading'))render()}}).catch(()=>{})
+
 function render(){
+if(modal.open)modal.close()
 stop();shift=0
 let [page,v]=location.hash.slice(1).split('/'),id=Number(v)||0,c=Math.floor(id/6),i=id%6,total=Object.keys(state.done).length,last=state.last,lc=Math.floor(last/6)
 if(!Number.isInteger(id)||id<0||id>=lessonCount||page==='course'&&id>=names.length){go('studio');return}
-$('nav').innerHTML=labels.map((n,j)=>`<button class="${j===(page==='progress'?2:['course','lesson','lessons'].includes(page)?1:0)?'active':''}" onclick="go('${n.toLowerCase()}')">${n}</button>`).join('')
+$('nav').innerHTML=labels.map((n,j)=>`<button class="${j===(page==='books'?3:page==='progress'?2:['course','lesson','lessons'].includes(page)?1:0)?'active':''}" onclick="go('${n.toLowerCase()}')">${n}</button>`).join('')
 let cards=`<div class=grid>${names.map(card).join('')}</div>`
-if(page==='lessons')main.innerHTML='<h1>Lessons</h1><p>Choose a course and start at any lesson.</p>'+cards
+if(page==='books')main.innerHTML=shelf()
+else if(page==='lessons')main.innerHTML='<h1>Lessons</h1><p>Choose a course and start at any lesson.</p>'+cards
 else if(page==='progress'){
 main.innerHTML=`<h1>Progress</h1><p>${total} of ${lessonCount} lessons complete · Saved in this browser</p>${cards}<h2 class=heading>Practice journal</h2><section></section>`
 let ids=seq(lessonCount).filter(k=>state.done[k]||state.notes[k])
 $('section').innerHTML=ids.map(k=>`<button class=item onclick="go('lesson/${k}')">${names[Math.floor(k/6)]} · ${courses[Math.floor(k/6)][k%6][0]} ${state.done[k]?'&#10003; '+state.done[k]:''}<div class=muted style="white-space:pre-wrap;overflow-wrap:anywhere" id="j${k}"></div></button>`).join('')||'<p>Complete a lesson or write a practice note to see it here.</p>'
 ids.forEach(k=>$('#j'+k).textContent=state.notes[k]||'')
 }
-else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 6 lessons complete</p>${listing(id)}<p class=muted>Suggested reading · ${reading[id]}</p></div>`
+else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 6 lessons complete</p>${listing(id)}<p class=muted>Book practice · ${[...new Set(study.slice(6*id,6*id+6).flatMap(s=>s[0].map(k=>titles[k.split("-")[0]])))].join(" / ")}</p></div>`
 else if(page==='lesson'){
 state.last=id;state.started=true;save()
 let [title,notes,a,b,d]=courses[c][i]
-main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')">← ${names[c]} lessons</button><br><small>${names[c]} / Lesson 0${i+1} of 06</small><h1>${title}</h1>${c===5?drums(notes):`<div class=panel><h3>Listen & repeat</h3><p>Tap a note or play the sequence at ${state.bpm} BPM.</p><div class=notes></div><br><button class=primary id=listen onclick="example()">▶ Play sequence</button> ${c===3?' <label>Shift <select onchange="stop();shift=+this.value;drawNotes()">'+seq(25).map(x=>`<option ${x===12?'selected':''}>${x-12}</option>`).join('')+'</select> semitones</label>':''}</div>`}${c===4?flute():''}<h2>How to practice</h2><ol><li>${a}</li><li>${b}</li></ol><div class=panel><small>Self-check</small><p>${d}</p><button class=primary onclick="complete(${id})">${state.done[id]?'&#10003; Completed · Undo':'Mark complete'}</button></div>${toolkit()}<div class=panel><label>Practice notes<textarea placeholder="What will you work on next?" oninput="state.notes[${id}]=this.value;save()"></textarea></label><span class=muted>Saved automatically in this browser</span></div><div class=row><button onclick="go('course/${c}')">Course overview</button>${i<5?`<button class=primary onclick="go('lesson/${id+1}')">Next lesson →</button>`:'<button class=primary onclick="go(\'lessons\')">All courses →</button>'}</div></div>`
+main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')">← ${names[c]} lessons</button><br><small>${names[c]} / Lesson 0${i+1} of 06</small><h1>${title}</h1>${c===5?drums(notes):`<div class=panel><h3>Listen & repeat</h3><p>Tap a note or play the sequence at ${state.bpm} BPM.</p><div class=notes></div><br><button class=primary id=listen onclick="example()">▶ Play sequence</button> ${c===3?' <label>Shift <select onchange="stop();shift=+this.value;drawNotes()">'+seq(25).map(x=>`<option ${x===12?'selected':''}>${x-12}</option>`).join('')+'</select> semitones</label>':''}</div>`}${c===4?flute():''}<h2>How to practice</h2><ol><li>${a}</li><li>${b}</li></ol>${bookPanel(id)}<div class=panel><small>Self-check</small><p>${d}</p><button class=primary onclick="complete(${id})">${state.done[id]?'&#10003; Completed · Undo':'Mark complete'}</button></div>${toolkit()}<div class=panel><label>Practice notes<textarea placeholder="What will you work on next?" oninput="state.notes[${id}]=this.value;save()"></textarea></label><span class=muted>Saved automatically in this browser</span></div><div class=row><button onclick="go('course/${c}')">Course overview</button>${i<5?`<button class=primary onclick="go('lesson/${id+1}')">Next lesson →</button>`:'<button class=primary onclick="go(\'lessons\')">All courses →</button>'}</div></div>`
 $('textarea').value=state.notes[id]||''
 if(c!==5){window.pattern=notes.split(' ');drawNotes()}
 }
@@ -159,6 +258,6 @@ function tool(j){stop();modal.innerHTML=`<div class=row><h3>${tools[j]}</h3><but
 `<div class=big id=bpm>${state.bpm} BPM</div><input aria-label=Tempo type=range min=40 max=200 value=${state.bpm} oninput="state.bpm=+this.value;$('#bpm').textContent=this.value+' BPM';save();if(tick){metro();metro()}"><p id=beat>4 beats per bar</p><button class=primary id=met onclick="metro()">Start</button>`,
 `<p>Choose a reference pitch · A4 = 440 Hz</p><select aria-label=Pitch onchange="pitch=+this.value;tone(pitch,2)">${seq(61).map(i=>`<option value=${i+36} ${i+36===pitch?'selected':''}>${nameOf(i+36)}</option>`).join('')}</select><button class=primary onclick="tone(pitch,2)">▶ Play pitch</button>`,
 `<div class=big id=time>${time()}</div>${[5,10,15,20].map(m=>`<button class=outline onclick="pause();remaining=${m*60};tool(2)">${m} min</button>`).join('')}<p>Close this window to practice while the timer runs.</p><button id=run class=primary onclick="run()">${timer?'Pause':remaining?'Start':'Restart'}</button>`][j]}</div>`;if(!modal.open)modal.showModal()}
-modal.onclose=()=>{if($('#speed')){$('#speed').textContent=state.bpm;$('.lesson input[type=range]').value=state.bpm}clearInterval(tick);tick=null;if($('#listen'))$('.lesson .panel p').textContent='Tap a note or play the sequence at '+state.bpm+' BPM.';if(!timer)$('#clock').hidden=true}
+modal.onclose=()=>{modal.className='';modal.innerHTML='';if($('#speed')){$('#speed').textContent=state.bpm;$('.lesson input[type=range]').value=state.bpm}clearInterval(tick);tick=null;if($('#listen'))$('.lesson .panel p').textContent='Tap a note or play the sequence at '+state.bpm+' BPM.';if(!timer)$('#clock').hidden=true}
 window.onhashchange=render;render()
 </script></html>
