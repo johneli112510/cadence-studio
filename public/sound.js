@@ -7,7 +7,7 @@ function soundMessage(text){
  el.textContent=text;el.hidden=!text
 }
 function audio(){
- if(!micStream)sessionMode('playback')
+ if(!micStream&&!take)sessionMode('playback')
  if(!ctx||ctx.state==='closed'){
   const AudioEngine=window.AudioContext||window.webkitAudioContext
   if(!AudioEngine){soundMessage('Audio unavailable. Open Cadence in Chrome or Safari.');throw Error('AudioContext unavailable')}

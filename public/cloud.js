@@ -54,7 +54,7 @@ async function unlockBooks(e){
   catalog=result.books;loaded=true;libraryKey=key;render()
  }catch(err){message(err.message)}
 }
-function lockBooks(){libraryKey='';closePDF();render()}
+function lockBooks(){clearScores();releasePDF();libraryKey='';closePDF();render()}
 async function pdfEngine(){
  const pdf=await import('/pdfjs/pdf.min.mjs')
  pdf.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.min.mjs?v=142'
@@ -103,24 +103,25 @@ function closePDF(){
  else idleRelease=setTimeout(releasePDF,120000)
 }
 
-async function openPDF(id,page){
+async function openPDF(id,page,score=null){
+ const display=score?score.title:titles[id]||hasBook(id).name
  closePDF();clearTimeout(idleRelease)
  const epoch=viewerEpoch
- const mobile=useBookView()?bookView(titles[id]||hasBook(id).name):null
+ const mobile=useBookView()?bookView(display):null
  if(!mobile){
  modal.className='reader'
- modal.innerHTML=`<div class=row><b>${titles[id]||safeName(hasBook(id).name)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
+ modal.innerHTML=`<div class=row><b>${safeName(display)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
  <div class="row wrap"><button id=prevPage>‹</button><label>Page <input id=pageNo type=number min=1 style="width:78px" value="${page}"> <span id=pageCount></span></label><button id=nextPage>›</button><button id=smaller>−</button><button id=bigger>+</button></div><div id=loading role=status>Opening PDF…</div><div class=paper><canvas style="width:100%"></canvas></div>`
  if(!modal.open)modal.showModal()
  }
  try{
   const pdf=await pdfEngine()
   if(epoch!==viewerEpoch)return
-  const book=hasBook(id)
-  const url='/api/books?id='+id+'&v='+encodeURIComponent(book.etag.replaceAll('"',''))
+  const book=score||hasBook(id)
+  const url=(score?scorePath(score.private):'/api/books')+'?id='+id+'&v='+encodeURIComponent(book.etag.replaceAll('"',''))
   if(!currentTask||openVersion!==url){
    releasePDF();openVersion=url
-   currentTask=pdf.getDocument({url,disableStream:true,disableAutoFetch:true,rangeChunkSize:book.size<20971520?131072:262144,isEvalSupported:false,wasmUrl:'/pdfjs/wasm/',standardFontDataUrl:'/pdfjs/standard_fonts/',cMapUrl:'/pdfjs/cmaps/',cMapPacked:true})
+   currentTask=pdf.getDocument({url,...(score?.private?{httpHeaders:{Authorization:"Bearer "+libraryKey}}:{}),disableStream:true,disableAutoFetch:true,rangeChunkSize:book.size<20971520?131072:262144,isEvalSupported:false,wasmUrl:'/pdfjs/wasm/',standardFontDataUrl:'/pdfjs/standard_fonts/',cMapUrl:'/pdfjs/cmaps/',cMapPacked:true})
   }
   const doc=await currentTask.promise
   if(epoch!==viewerEpoch)return
@@ -190,3 +191,4 @@ async function importSet(e){
  button.disabled=false
  if(log.isConnected)message('Batch finished. Select Refresh list to see your books.')
 }
+

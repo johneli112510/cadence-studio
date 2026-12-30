@@ -36,8 +36,8 @@ function academy(n){
  <div>${levels.map((x,j)=>`<button class="${j===l?'primary':'outline'}" onclick="go('academy/${4*c+j}')">${j+1} · ${x}${recordFor(4*c+j).passed?' ✓':''}</button>`).join('')}</div>
  <div class=term><small>Semester ${l+1} · ${levels[l]} · 12 weeks</small><h2>Weeks 1–4 · Technique</h2><p>${projects[c][l]}</p>
  <button onclick="go('lesson/${id}')">Review fundamentals · ${courses[c][id%6][0]} →</button></div>
- <section class=panel><small>Weeks 5–8</small><h2>Repertoire workshop</h2><p>${repertoire[l]}</p>
- <label>Work, exercise or bar numbers<input id=work maxlength=160 style="width:100%" placeholder="Enter your selection" oninput="storeTerm(${n},{work:this.value})"></label>
+ <section class=panel><small>Weeks 5–8</small><h2>Repertoire workshop</h2><p>Suggested study · ${picks[c][l]}</p>${assignmentDetails(r.scoreId)}${scoreLink(c,l)}<p>${repertoire[l]}</p>
+ <label>Work, exercise or bar numbers<input id=work maxlength=160 style="width:100%" placeholder="Enter your selection" oninput="storeTerm(${n},{work:this.value,scoreId:null})"></label>
  <p>Related book study · ${study[id][1]}</p>${keys.map(k=>`<button class=ref onclick="stopLab();readPage('${k}')">${pageTitle(k)} ›</button>`).join('')}
  <label>Interpretation journal<textarea id=interpret maxlength=1500 placeholder="What changed between takes?" oninput="storeTerm(${n},{notes:this.value})"></textarea></label>
  </section>

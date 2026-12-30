@@ -7,10 +7,10 @@
 @media(max-width:360px){.pads{grid-template-columns:1fr 1fr}}
 .ref{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;padding:13px;background:#eaf0e7;margin:7px 0;border-radius:10px}.ref span{font-size:20px}.reader{width:min(970px,97vw);padding:12px}.paper{height:68vh;overflow:auto;background:#eee}.paper img{display:block}summary{cursor:pointer}.reading p{color:#243e33}
 @media(max-width:520px){nav button{padding:9px 8px;font-size:13px}.reader button{padding:11px}.reader b{font-size:14px}}
-.acad .row{flex-wrap:wrap}.acad select,.acad input{max-width:100%;font-size:16px}.acad label{display:block;margin:12px 0}.acad button{margin:3px 1px}.acad svg{display:block;width:100%;max-width:540px;margin:auto}.acad .readout{font: bold 24px Georgia;padding:14px 0}.term{background:#173f35;color:white;padding:20px;border-radius:16px;margin:18px 0}.term p,.term small{color:#f5e7bf}.term button{background:#f5e7bf;color:#173f35}.acad .ref{text-align:left;white-space:normal}.acad progress{width:100%;accent-color:#246951}.acad fieldset{border:0;padding:0;min-width:0}</style>
+.acad .row{flex-wrap:wrap}.acad select,.acad input{max-width:100%;font-size:16px}.acad label{display:block;margin:12px 0}.acad button{margin:3px 1px}.acad svg{display:block;width:100%;max-width:540px;margin:auto}.acad .readout{font: bold 24px Georgia;padding:14px 0}.term{background:#173f35;color:white;padding:20px;border-radius:16px;margin:18px 0}.term p,.term small{color:#f5e7bf}.term button{background:#f5e7bf;color:#173f35}.acad .ref{text-align:left;white-space:normal}.acad progress{width:100%;accent-color:#246951}.acad fieldset{border:0;padding:0;min-width:0}.scores label{display:block;margin:10px 0}.scores input:not([type=checkbox]),.scores select,.scores audio{display:block;max-width:100%;width:100%;font-size:16px}.scores input{padding:9px}.scores .panel{overflow-wrap:anywhere}.scores button{margin:3px 0}.scores summary{cursor:pointer;font-weight:bold}.scores .filters{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.scores .filters label{margin:0}</style>
 <header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div class=avatar>♫</div></div></header><div style="width:min(1130px,91%);margin:10px auto 0"><button class=outline onclick="checkSound()">♪ Test sound</button> <button class=outline onclick="checkSound(true)">Media output</button><div role=status id=soundStatus hidden style="padding:8px 0;font-size:14px"></div></div><main></main><dialog></dialog>
 <style>.conservatory{border-top:4px solid #b79052}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px}.steps button{text-align:left;background:#eeeae1;color:#214638;padding:12px 8px}.steps [aria-pressed=true]{background:#164c40;color:white}.conservatory details,#review details{margin:16px 0;border-top:1px solid #ddd;padding-top:14px}.conservatory button,#review button{margin:3px 0}.conservatory summary,#review summary{cursor:pointer;font-weight:600}#review label{display:block;margin:16px 0}#review select{width:100%;margin-top:6px}#review input{width:86px}.steps,#review{scroll-margin-top:90px}</style>
-<link rel="stylesheet" href="reader.css?v=160"><script src="reader.js?v=160"></script><script src="curriculum.js?v=170"></script><script src="sound.js?v=181"></script><script src="academy.js?v=181"></script><script src="studio.js?v=181"></script><script src="cloud.js?v=160"></script><script>
+<link rel="stylesheet" href="reader.css?v=160"><script src="reader.js?v=160"></script><script src="curriculum.js?v=170"></script><script src="sound.js?v=190"></script><script src="scores.js?v=190"></script><script src="academy.js?v=190"></script><script src="studio.js?v=181"></script><script src="cloud.js?v=190"></script><script>
 const names=['Piano','Violin','Guitar','Singing']
 const courses=[
 `Find your five notes|C4 D4 E4 F4 G4 F4 E4 D4 C4|Find the pair of black keys near the center. The white key just left of the pair is middle C. Rest your right thumb there and one finger on each next white key.|Play the pattern with fingers 1 2 3 4 5 4 3 2 1. Count one click per note at 60 BPM. Keep your wrist level.|Repeat three times with the same volume on the way down.
@@ -165,7 +165,7 @@ function bookPanel(id){
  ${keys.every(k=>scans?.[k]||hasBook(k.split('-')[0]))?'':'<div id=setupBooks><p class=muted>Find references and optional offline pages in Books.</p><button class=outline onclick="go(\'books\')">View books</button></div>'}</section>`
 }
 function shelf(){
- return `<div class=lesson><h1>Practice books</h1><p>Nine references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>${cloudPanel()}
+ return `<div class=lesson><h1>Practice books</h1>${scoreLink()}<p>Nine references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>${cloudPanel()}
  <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${!embedded&&!scans['8-4']?'<p>For the new violin pages, import the updated private edition or add the violin book to Cloud books.</p><input type=file accept=".html" style="max-width:100%" aria-label="Update private pages" onchange="importPages(this.files[0])">':''}${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Optional offline pages</h3><p>Select your Cadence private HTML file to load the reference pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
  ${titles.map((t,i)=>`<details class=panel><summary><b>${t}</b></summary>${study.map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[Math.floor(j/6)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[Math.floor(j/6)][j%6][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
 }
@@ -231,14 +231,16 @@ async function removePages(){
 if(!embedded)localPages('get').then(data=>{if(data&&!scans){scans=data;if($('#status')||$('.reading'))render()}}).catch(()=>{})
 
 function render(){
+leaveScores()
 stopLab()
 if(modal.open)modal.close()
 stop();endDrone();resetEar();shift=0
 let [page,v]=location.hash.slice(1).split('/'),id=Number(v)||0,c=Math.floor(id/6),i=id%6,total=Object.keys(state.done).length,last=state.last,lc=Math.floor(last/6)
 if(!Number.isInteger(id)||id<0||id>=lessonCount||page==='course'&&id>=names.length){go('studio');return}
-$('nav').innerHTML=labels.map((n,j)=>`<button class="${j===(page==='books'?3:page==='progress'?2:['course','lesson','lessons','academy'].includes(page)?1:0)?'active':''}" onclick="go('${n.toLowerCase()}')">${n}</button>`).join('')
+$('nav').innerHTML=labels.map((n,j)=>`<button class="${j===(['books','scores'].includes(page)?3:page==='progress'?2:['course','lesson','lessons','academy'].includes(page)?1:0)?'active':''}" onclick="go('${n.toLowerCase()}')">${n}</button>`).join('')
 let cards=`<div class=grid>${names.map(card).join('')}</div>`
 if(page==='academy'&&id<24){main.innerHTML=academy(id);$('#work').value=recordFor(id).work||'';$('#interpret').value=recordFor(id).notes||''}
+else if(page==='scores'){main.innerHTML=scorePage(v);loadScores()}
 else if(page==='books')main.innerHTML=shelf()
 else if(page==='lessons')main.innerHTML='<h1>Lessons</h1><p>Choose a course and start at any lesson.</p>'+cards
 else if(page==='progress'){
@@ -247,7 +249,7 @@ let ids=seq(lessonCount).filter(k=>state.done[k]||state.notes[k]||state.reviews?
 $('section').innerHTML=ids.map(k=>`<button class=item onclick="go('lesson/${k}')">${names[Math.floor(k/6)]} · ${courses[Math.floor(k/6)][k%6][0]} ${state.done[k]?'&#10003; '+state.done[k]:''}<div class=muted style="white-space:pre-wrap;overflow-wrap:anywhere" id="j${k}"></div></button>`).join('')||'<p>Complete a lesson or write a practice note to see it here.</p>'
 ids.forEach(k=>$('#j'+k).textContent=[state.notes[k],lastReview(k)].filter(Boolean).join('\n'))
 }
-else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 6 lessons complete</p>${termLink(id)}${studioIntro(id)}${listing(id)}<p class=muted>Book practice · ${[...new Set(study.slice(6*id,6*id+6).flatMap(s=>s[0].map(k=>titles[k.split("-")[0]])))].join(" / ")}</p></div>`
+else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 6 lessons complete</p>${scoreLink(id)}${termLink(id)}${studioIntro(id)}${listing(id)}<p class=muted>Book practice · ${[...new Set(study.slice(6*id,6*id+6).flatMap(s=>s[0].map(k=>titles[k.split("-")[0]])))].join(" / ")}</p></div>`
 else if(page==='lesson'){
 state.last=id;state.started=true;save()
 let [title,notes,a,b,d]=courses[c][i]
@@ -255,7 +257,7 @@ main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')"
 $('textarea').value=state.notes[id]||''
 if(c!==5){window.pattern=notes.split(' ');drawNotes()}
 }
-else main.innerHTML=`<div class=hero>${wave()}<div class=copy><small>♪　 Your practice room</small><h1>${state.started?'Welcome back.':'Ready to practice?'}</h1><p>${state.started?names[lc]+' · '+courses[lc][last%6][0]:'Six courses, one place to grow as a musician.'}</p><button onclick="go('lesson/${last}')">▶　${state.started?'Resume lesson':'Start piano lesson'}</button></div></div>${termLink(lc)}<div class="row heading"><h2>My courses</h2><span class=muted>${total} / ${lessonCount} lessons complete</span></div>${cards}<h2 class=heading>Practice tools</h2>${toolkit()}`
+else main.innerHTML=`<div class=hero>${wave()}<div class=copy><small>♪　 Your practice room</small><h1>${state.started?'Welcome back.':'Ready to practice?'}</h1><p>${state.started?names[lc]+' · '+courses[lc][last%6][0]:'Six courses, one place to grow as a musician.'}</p><button onclick="go('lesson/${last}')">▶　${state.started?'Resume lesson':'Start piano lesson'}</button></div></div>${scoreLink()}${termLink(lc)}<div class="row heading"><h2>My courses</h2><span class=muted>${total} / ${lessonCount} lessons complete</span></div>${cards}<h2 class=heading>Practice tools</h2>${toolkit()}`
 window.scrollTo(0,0)
 }
 function complete(k){if(state.done[k])delete state.done[k];else state.done[k]=new Date().toLocaleDateString('en-GB');save();let y=scrollY;render();scrollTo(0,y)}
