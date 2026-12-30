@@ -1,3 +1,4 @@
+import {mailReady,sendMail,approvalMail} from './mail.js'
 import {workspace,learningReport} from './workspace.js'
 import {portal} from './portal.js'
 const prefix='access/v1/',encoder=new TextEncoder()
@@ -42,7 +43,7 @@ async function passwordRecord(proof){
  const salt=random()
  return {salt,check:await hash(salt+':'+proof)}
 }
-async function api(r,env,url,who){
+async function api(r,env,url,who,ctx){
  const action=url.pathname.slice(9),bucket=env.BOOKS
  if(action==='me'&&r.method==='GET')return who?json({id:who.id}):error('Sign in again.',401)
  if(r.method!=='POST'||r.headers.get('Origin')!==url.origin||r.headers.get('Content-Type')!=='application/json')return error('Request denied.',403)
@@ -54,6 +55,70 @@ async function api(r,env,url,who){
  const emailOK=email.length<=180&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
  const proofOK=typeof proof==='string'&&/^[a-f0-9]{64}$/.test(proof)
  const emailKey='access-email/v1/'+await hash(email)
+ const ready=mailReady(env)
+ const challengeKey=purpose=>'challenges/v1/'+purpose+'/'+emailKey.split('/').pop()
+ const challengeError=()=>error('Code invalid or expired. Request another code.',400)
+ async function consume(purpose,binding){
+  const code=String(body.mailCode||'').trim().replace(/\s/g,'').toLowerCase()
+  if(!/^[a-f0-9]{16}$/.test(code))return false
+  const key=challengeKey(purpose),obj=await bucket.get(key)
+  if(!obj)return false
+  const row=await obj.json()
+  if(!(row.until>Date.now())||row.binding!==binding||!equal(await hash(code),row.digest))return false
+  return !!await bucket.put(key,JSON.stringify({until:0}),{onlyIf:{etagMatches:obj.etag}})
+ }
+ if(action==='sendCode'){
+  if(!ready)return error('Email is not configured. Contact the owner.',503)
+  const purpose=body.purpose
+  if(!emailOK||!['register','verify','recover'].includes(purpose))return error('Enter a valid email address.')
+  if(!await throttle(r,bucket,'sendCode',12))return error('Too many messages requested. Try later.',429)
+  const deliver=async()=>{
+   const key=challengeKey(purpose),obj=await bucket.get(key)
+   if(obj&&(await obj.json()).sent>Date.now()-60000)return
+   const index=await bucket.get(emailKey)
+   let binding='new'
+   if(index){
+    if(purpose==='register')return
+    const id=(await index.json()).id
+    const user=(await read(bucket,id))?.user
+    if(!user?.password||user.status==='disabled'||user.email!==email)return
+    if(purpose==='recover'&&!user.verifiedAt)return
+    binding=id+':'+user.password.salt
+   }else if(purpose!=='register')return
+   const bytes=crypto.getRandomValues(new Uint8Array(8))
+   const code=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')
+   const row={binding,digest:await hash(code),sent:Date.now(),until:Date.now()+900000}
+   const saved=await bucket.put(key,JSON.stringify(row),{onlyIf:obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'}})
+   if(!saved)return
+   const reset=purpose==='recover'
+   const sent=await sendMail(env,email,reset?'Password recovery':'Verify your email',
+    'Your '+(reset?'password reset':'email verification')+' code is:\n\n'+code+'\n\nEnter it on the Cadence page where you requested it within 15 minutes. Never share this code. If you did not request it, ignore this message.')
+   if(!sent)await bucket.put(key,'{}',{onlyIf:{etagMatches:saved.etag}})
+  }
+  const task=deliver().catch(()=>{})
+  if(ctx?.waitUntil)ctx.waitUntil(task);else await task
+  return json({ok:true})
+ }
+ if(action==='recover'||action==='verify'){
+  if(!ready||!emailOK||!proofOK)return challengeError()
+  if(!await throttle(r,bucket,'confirmCode',20))return error('Too many requests. Try later.',429)
+  const index=await bucket.get(emailKey)
+  if(!index)return challengeError()
+  const {id}=await index.json()
+  const record=await read(bucket,id),user=record?.user
+  if(!user?.password||user.email!==email||user.status==='disabled')return challengeError()
+  if(action==='verify'&&!equal(await hash(user.password.salt+':'+proof),user.password.check))return error('Check your password.',401)
+  if(action==='recover'&&!user.verifiedAt)return challengeError()
+  if(!await consume(action,id+':'+user.password.salt))return challengeError()
+  if(action==='recover'){
+   user.password=await passwordRecord(proof);user.sessions=[];delete user.secret;delete user.resetUntil
+   audit(user,'Password changed by email recovery')
+  }else{
+   user.verifiedAt=Date.now();audit(user,'Email verified')
+  }
+  if(!await write(bucket,id,user,record.tag))return error('Account changed. Request a new code.',409)
+  return json({ok:true})
+ }
  if(action==='register'||action==='convert'){
   if(!emailOK||!proofOK)return error('Enter your email and password.')
   if(!await throttle(r,bucket,action,10))return error('Too many requests. Try again in 10 minutes.',429)
@@ -69,7 +134,8 @@ async function api(r,env,url,who){
   }else{
    const name=String(body.name||'').trim()
    if(!name||name.length>80)return error('Enter your full name.')
-   user={name,email,status:'pending',created:Date.now(),sessions:[]}
+   if(ready&&!await consume('register','new'))return challengeError()
+   user={name,email,status:'pending',created:Date.now(),sessions:[],verifiedAt:ready?Date.now():null}
   }
   const index=await bucket.get(emailKey)
   if(index?(await index.json()).id!==id:!await bucket.put(emailKey,JSON.stringify({id}),{onlyIf:{etagDoesNotMatch:'*'}}))
@@ -122,8 +188,8 @@ async function api(r,env,url,who){
   for(const obj of page.objects){
    const id=obj.key.slice(prefix.length)
    if(id==='owner'||!valid(id))continue
-   const {name,email,created,status,sessions,lastLogin}=(await read(bucket,id)).user
-   users.push({id,name,email,status,created,lastLogin,sessions:sessions.filter(active).map(({id,agent,started})=>({id,agent,started}))})
+   const {name,email,created,status,sessions,lastLogin,verifiedAt}=(await read(bucket,id)).user
+   users.push({id,name,email,status,created,lastLogin,verifiedAt,sessions:sessions.filter(active).map(({id,agent,started})=>({id,agent,started}))})
   }
   return json({users,cursor:page.truncated?page.cursor:null})
  }
@@ -133,6 +199,11 @@ async function api(r,env,url,who){
   const record=await read(bucket,id)
   if(!record)return error('Account missing.',404)
   const {user,tag}=record
+  if(action==='notify'){
+   if(!ready||user.status!=='approved'||!user.verifiedAt)return error('Requires a verified approved student and email setup.')
+   if(!await throttle(r,bucket,'notify:'+id,3))return error('Try again later.',429)
+   return json({sent:await approvalMail(env,user.email)})
+  }
   if(action==='profile'){
    let report=null
    try{report=await learningReport(env.WORKSPACE,id)}catch{}
@@ -160,18 +231,21 @@ async function api(r,env,url,who){
    user.status=action==='approve'?'approved':'disabled'
    if(action==='disable')user.sessions=[]
   }else return error('Unknown action.',404)
-  if(await write(bucket,id,user,tag))return json({ok:true},200,action==='logout'?cookie('',0):undefined)
+  if(await write(bucket,id,user,tag)){
+   if(action==='approve'&&user.verifiedAt&&ready)return json({ok:true,sent:await approvalMail(env,user.email)})
+   return json({ok:true},200,action==='logout'?cookie('',0):undefined)
+  }
  }
  return error('Account changed. Retry.',409)
 }
-export async function access(r,env,serve){
+export async function access(r,env,serve,ctx){
  try{
   const url=new URL(r.url),path=url.pathname
   const who=await session(r,env)
-  if(path.startsWith('/account/'))return api(r,env,url,who).catch(()=>error('Account service unavailable.',503))
+  if(path.startsWith('/account/'))return api(r,env,url,who,ctx).catch(()=>error('Account service unavailable.',503))
   if(path==='/admin'||path==='/admin/'||path==='/login'||!who){
    if(path.startsWith('/api/')||(!who&&!['/','/index.html','/login','/admin','/admin/'].includes(path)))return error('Sign in required.',401)
-   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login'),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
+   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login',mailReady(env)),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
   }
   if(path==='/api/workspace')return await workspace(r,env,who.id)
   if(path.startsWith('/api/')&&who.id!=='owner'&&(r.method!=='GET'||path==='/api/private-scores'||r.headers.has('Authorization')||url.searchParams.has('manage')))return error('Owner only.',403)

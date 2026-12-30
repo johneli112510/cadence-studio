@@ -1,10 +1,10 @@
-export function portal(mode){
+export function portal(mode,mail=false){
  return `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cadence · Access</title>
  <style>*{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#193e34;font:16px/1.55 system-ui}main{width:min(92%,${mode==='dashboard'?840:460}px);margin:6vh auto}h1,.logo{font:36px Georgia;margin:12px 0}.logo{font-size:25px;font-weight:bold}section,article{background:white;border:1px solid #dedfd6;border-radius:18px;padding:clamp(15px,4vw,28px);margin:16px 0;overflow-wrap:anywhere}input,textarea,button{font:inherit;border-radius:10px;padding:12px}input,textarea{width:100%;border:1px solid #bdc9c1;margin:5px 0 16px}button{border:0;background:#194d40;color:white;cursor:pointer;margin:4px 5px 4px 0}button:disabled{opacity:.5}.alt{background:#e7eee8;color:#194d40}a{color:#194d40}small,summary{display:block;color:#576c63}summary{cursor:pointer;text-decoration:underline}#msg{color:#913e23}h3{margin:4px 0}label{display:block}p{margin:12px 0}details{margin-top:12px}#users{background:none;border:none;padding:0}#tabs{display:flex;flex-wrap:wrap;gap:5px}#tabs button,article button{font-size:14px;padding:11px;margin:4px 3px 4px 0}article small{margin:8px 0}article p{margin:3px 0}.record{border-top:1px solid #dddcd3;margin-top:18px;padding-top:16px}.course{display:grid;grid-template-columns:85px 1fr 35px;gap:10px;align-items:center;text-decoration:none}.course progress{width:100%;accent-color:#256550}.record details{border-bottom:1px solid #ecebe4;padding-bottom:10px}.record summary{font-weight:600}.record input{margin-top:12px}@media(max-width:490px){#tabs{display:grid;grid-template-columns:1fr 1fr}main{margin-top:24px}} </style>
  <main><div class=logo>♫ Cadence</div><div id=app></div><p id=msg role=status></p></main>
- <script>(${client})('${mode}')</script></html>`
+ <script>(${client})('${mode}',${mail})</script></html>`
 }
-const client=String.raw`function client(mode){
+const client=String.raw`function client(mode,mail){
  const app=document.querySelector('#app'),msg=document.querySelector('#msg')
  async function post(action,data={}){
   const res=await fetch('/account/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
@@ -29,35 +29,58 @@ const client=String.raw`function client(mode){
  function login(step='login'){
   const owner=mode==='owner',register=step==='register',changing=step!=='login',reset=step==='convert'||step==='setup'
   msg.textContent=''
-  const title=register?'Request access':reset?(owner?'Set owner password':'Set password'):owner?'Owner sign-in':'Welcome back'
+  const verify=step==='verify',recover=step==='recover',emailStep=mail&&(verify||recover||register)
+  const newPassword=changing&&!verify
+  const title=verify?'Verify your email':recover?'Reset password':register?'Request access':reset?(owner?'Set owner password':'Set password'):owner?'Owner sign-in':'Welcome back'
   app.innerHTML='<section><h1>'+title+'</h1><form method=post>'+
    (register?'<label>Full name<input name=fullname autocomplete=name maxlength=80 required></label>':'')+
    '<label>Email<input type=email name=email autocomplete=username maxlength=180 required></label>'+
+   (emailStep?'<button type=button class=alt id=send>Send email code</button><small id=delivery role=status>Codes expire in 15 minutes.</small><label>Email code<input name=mailCode autocomplete=one-time-code required maxlength=24></label>':'')+
    (reset?'<label>'+(owner?'Existing book upload key':'Previous sign-in code or reset code')+'<input name=code type=password autocomplete=off required></label>':'')+
-   '<label>'+(changing?'New password':'Password')+'<input name=password type=password autocomplete='+(changing?'new-password':'current-password')+' maxlength=256 required></label>'+
-   (changing?'<small>Use at least 15 characters. A memorable phrase works well.</small><label>Confirm password<input name=confirm type=password autocomplete=new-password maxlength=256 required></label>':'')+
-   '<button>'+(register?'Request approval':reset?'Save password':'Sign in')+'</button></form></section>'+
+   '<label>'+(newPassword?'New password':'Password')+'<input name=password type=password autocomplete='+(newPassword?'new-password':'current-password')+' maxlength=256 required></label>'+
+   (newPassword?'<small>Use at least 15 characters. A memorable phrase works well.</small><label>Confirm password<input name=confirm type=password autocomplete=new-password maxlength=256 required></label>':'')+
+   '<button type=submit>'+(verify?'Verify email':register?'Request approval':reset||recover?'Save password':'Sign in')+'</button></form></section>'+
    (owner?'<a href="/">Student sign-in</a>':'<a href="/admin">Owner sign-in</a>')
   const form=app.querySelector('form')
+  if(emailStep){
+   const send=form.querySelector('#send'),delivery=form.querySelector('#delivery')
+   send.onclick=async()=>{
+    if(!form.elements.email.reportValidity())return
+    send.disabled=true;delivery.textContent='Requesting code…'
+    try{
+     await post('sendCode',{email:form.elements.email.value,purpose:step})
+     delivery.textContent=register?'Check your inbox and spam folder. If already registered, sign in instead.':recover?'If the account has a verified address, a code will arrive shortly. Otherwise contact the owner.':'Check the inbox for your existing account.'
+     send.textContent='Resend in 60 seconds'
+     setTimeout(()=>{send.disabled=false;send.textContent='Resend code'},60000)
+    }catch(e){send.disabled=false;delivery.textContent=e.message}
+   }
+   form.elements.email.oninput=()=>{send.disabled=false;send.textContent='Send email code';form.elements.mailCode.value=''}
+  }
   if(changing)form.append(button('Back to sign-in',()=>login(),true))
   else{
    if(!owner)form.append(button('Register',()=>login('register'),true))
    const extra=button(owner?'Set up or recover owner access':'Use an old code or reset password',()=>login(owner?'setup':'convert'),true)
    extra.style.cssText='background:none;padding:5px 0;font-size:14px;text-decoration:underline;display:block;margin-top:16px'
-   form.append(extra)
+   if(mail&&!owner){
+    form.append(button('Forgot password?',()=>login('recover'),true))
+    const more=document.createElement('details')
+    more.innerHTML='<summary>Account help</summary>'
+    more.append(button('Verify existing email',()=>login('verify'),true),extra)
+    form.append(more)
+   }else form.append(extra)
   }
   form.onsubmit=async e=>{
    e.preventDefault();msg.textContent=''
-   const btn=form.querySelector('button');btn.disabled=true
+   const btn=form.querySelector('[type=submit]');btn.disabled=true
    try{
     const fields=form.elements,email=fields.email.value.trim().toLowerCase(),password=fields.password.value
-    if(changing&&Array.from(password).length<15)throw Error('Use at least 15 characters.')
-    if(changing&&password!==fields.confirm.value)throw Error('Passwords do not match.')
+    if(newPassword&&Array.from(password).length<15)throw Error('Use at least 15 characters.')
+    if(newPassword&&password!==fields.confirm.value)throw Error('Passwords do not match.')
     const proof=await passwordProof(email,password)
-    const result=await post(owner&&!changing?'owner':step,{email,proof,name:fields.fullname?.value,code:fields.code?.value})
+    const result=await post(owner&&!changing?'owner':step,{email,proof,name:fields.fullname?.value,mailCode:fields.mailCode?.value,code:fields.code?.value})
     if(!changing||owner){location.replace(owner?'/admin':'/');return}
     login();app.querySelector('[name=email]').value=email
-    msg.textContent=register?'Request received. Confirm reference '+result.reference+' with the owner. Sign in after approval.':'Password saved. Sign in with your email and password.'
+    msg.textContent=verify?'Email verified. Sign in to continue.':register?'Request received. Confirm reference '+result.reference+' with the owner. Sign in after approval.':'Password saved. Sign in with your email and password.'
    }catch(err){msg.textContent=err.message}finally{btn.disabled=false}
   }
  }
@@ -126,7 +149,7 @@ const client=String.raw`function client(mode){
    card.innerHTML='<small></small><h3></h3><p></p>'
    card.querySelector('small').textContent=user.status.toUpperCase()+' · '+user.id.slice(0,8)+' · '+new Date(user.created).toLocaleDateString()
    card.querySelector('h3').textContent=user.name
-   card.querySelector('p').textContent=user.email
+   card.querySelector('p').textContent=user.email+(user.verifiedAt?' · Verified':' · Unverified')
    const box=node('div','','record');box.hidden=true
    card.append(node('small',user.lastLogin?'Last sign-in · '+date(user.lastLogin):'No sign-in recorded'))
    const toggle=button('View profile',async()=>{
@@ -137,7 +160,8 @@ const client=String.raw`function client(mode){
    function action(label,path,slot){
     return button(label,async()=>{
      if(!confirm(label+' for '+user.name+'?'))return
-     await post(path,{id:user.id,slot});await refresh()
+     const result=await post(path,{id:user.id,slot});await refresh()
+     if('sent' in result){msg.textContent=result.sent?'Notification accepted for delivery.':'Email failed. Check the sender settings and retry from the approved profile.';msg.scrollIntoView()}
     },path!=='approve')
    }
    if(user.status!=='approved')card.append(action(user.status==='pending'?'Approve':'Restore','approve'))
@@ -152,6 +176,11 @@ const client=String.raw`function client(mode){
     }
     if(user.sessions.length>1)sessions.append(action('Sign out all browsers','releaseAll'))
     card.append(sessions)
+    if(mail&&user.verifiedAt){
+     const notify=node('details','')
+     notify.append(node('summary','Email notification'),action('Resend approval email','notify'))
+     card.append(notify)
+    }
    }
    if(user.status!=='disabled')card.append(button('Reset password',async()=>{
     if(!confirm('Verify the student first. Resetting will sign them out and disable their old password. Continue?'))return
@@ -183,7 +212,10 @@ const client=String.raw`function client(mode){
   show()
  }
  if(mode!=='dashboard')return login()
- app.innerHTML='<h1>Student dashboard</h1><p id=overview></p><a href="/">Open studio →</a><p>Emails are self-reported. Confirm the eight-character reference with the student before approving.</p><input type=search id=search aria-label="Find a student" placeholder="Name, email or reference"><div id=tabs></div><section id=users>Loading…</section>'
+ app.innerHTML='<h1>Student dashboard</h1><p id=overview></p><a href="/">Open studio →</a><p>Confirm each student’s identity before approval.</p><input type=search id=search aria-label="Find a student" placeholder="Name, email or reference"><div id=tabs></div><section id=users>Loading…</section>'
+ const delivery=node('details','')
+ delivery.append(node('summary',mail?'Email settings · Configured':'Email settings · Manual approval only'),node('p',mail?'Registration requires a code. Verified students can recover passwords and receive approval emails. Sender configuration does not guarantee delivery.':'Set RESEND_API_KEY as a Worker secret and CADENCE_FROM to a verified sender address. Redeploy to activate email. Until then, verify identities manually and use Reset password.'))
+ document.querySelector('#overview').after(delivery)
  document.querySelector('#search').oninput=show
  app.append(button('Refresh',refresh,true),button('Sign out',async()=>{await post('logout');location.replace('/admin')},true))
  refresh().catch(e=>msg.textContent=e.message)
