@@ -6,10 +6,14 @@ const valid=id=>/^(?:[0-7]|[a-f0-9]{32})$/.test(id)
 
 export async function onRequest({request:r,env}) {
  const bucket=env.BOOKS, secret=env.BOOKS_KEY
- if(!bucket||!secret||secret.length<32)return fail('Set the BOOKS binding and a BOOKS_KEY of at least 32 characters in Cloudflare.',503)
- const enc=new TextEncoder(),a=enc.encode(r.headers.get('Authorization')||''),b=enc.encode('Bearer '+secret)
- if(a.length!==b.length||!crypto.subtle.timingSafeEqual(a,b))return fail('Check your library key.',401)
+ if(!bucket)return fail('Book storage is unavailable.',503)
  const u=new URL(r.url),id=u.searchParams.get('id')
+ // Public catalog and PDF reads. All mutations and management checks require the owner key.
+ if(r.method!=='GET'||u.searchParams.has('manage')||r.headers.has('Authorization')){
+  if(!secret||secret.length<32)return fail('Configure BOOKS_KEY to manage uploads.',503)
+  const enc=new TextEncoder(),a=enc.encode(r.headers.get('Authorization')||''),b=enc.encode('Bearer '+secret)
+  if(a.length!==b.length||!crypto.subtle.timingSafeEqual(a,b))return fail('Check your upload key.',401)
+ }
  if(r.headers.has('Origin')&&r.headers.get('Origin')!==u.origin)return fail('Origin mismatch',403)
  try{
   if(id===null&&r.method==='GET'){
@@ -41,7 +45,12 @@ export async function onRequest({request:r,env}) {
   if(range&&!/^bytes=\d+-\d*$/.test(range))return fail('Invalid byte range.',416)
   const obj=await bucket.get(key,range?{range:r.headers}:{})
   if(!obj)return fail('Book not found.',404)
-  const h={...base,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="book.pdf"','Accept-Ranges':'bytes','ETag':obj.httpEtag,'Content-Length':String(obj.size)}
+  const version=u.searchParams.get('v')
+  if(version && version!==obj.etag){
+   await obj.body.cancel()
+   return fail('Book updated. Refresh your library.',409)
+  }
+  const h={...base,'Cache-Control':version?'public, max-age=86400, immutable, no-transform':'no-cache, no-transform','Content-Type':'application/pdf','Content-Disposition':'attachment; filename="book.pdf"','Accept-Ranges':'bytes','ETag':obj.httpEtag,'Content-Length':String(obj.size)}
   if(range&&obj.range){
    const {offset,length}=obj.range
    h['Content-Range']='bytes '+offset+'-'+(offset+length-1)+'/'+obj.size

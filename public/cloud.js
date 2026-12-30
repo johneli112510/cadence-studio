@@ -1,23 +1,45 @@
 // Private library key lives in memory only.
 let libraryKey='',catalog=[],currentTask,viewerEpoch=0
+let catalogError='',pendingCatalog=null,loaded=false
+function publicBooks(){
+ if(!loaded)return catalogError?'Books could not load. <button class=outline onclick="refreshBooks()">Retry</button>':'Loading books…'
+ if(!catalog.length)return 'No books have been uploaded yet.'
+ return catalog.map(b=>`<button class=ref onclick="openPDF('${b.id}',1)"><div>${titles[b.id]||safeName(b.name)}<br><small>${(b.size/1048576).toFixed(1)} MiB · Read PDF</small></div>›</button>`).join('')
+}
+function refreshBooks(){
+ if(pendingCatalog)return pendingCatalog
+ if(location.protocol==='file:')return Promise.resolve()
+ pendingCatalog=booksAPI('').then(result=>{
+  if(!libraryKey)catalog=result.books
+  loaded=true;catalogError=''
+ }).catch(()=>{catalogError='Unavailable'}).finally(()=>{
+  pendingCatalog=null
+  if($('#publicBooks'))$('#publicBooks').innerHTML=publicBooks()
+  const note=$('#setupBooks')
+  if(note&&study[state.last][0].every(k=>scans?.[k]||hasBook(k.split('-')[0])))note.remove()
+ })
+ return pendingCatalog
+}
 function cloudPanel(){
- return `<section class=panel id=cloud><small>Private library · Cloudflare R2</small><h3>Cloud books</h3>
- ${libraryKey?`<div class="row wrap"><p>${catalog.length} PDFs · ${(catalog.reduce((n,b)=>n+b.size,0)/1048576).toFixed(1)} MiB</p><button class=outline onclick="lockBooks()">Lock library</button></div>
- <details style="margin-bottom:20px"><summary><b>Import the eight course PDFs</b></summary><p>Choose original filenames. Existing references are skipped.</p><form onsubmit="importSet(event)"><input type=file id=setFiles multiple required accept=".pdf" style="max-width:100%"><button class=primary>Import selected</button></form><ul style="overflow-wrap:anywhere" id=setLog></ul><button class=outline onclick="render()">Refresh list</button></details>
+ if(location.protocol==='file:')return ''
+ return `<section class=panel id=cloud><small>Public library</small><div class=row><h3>Read books</h3><button onclick="refreshBooks()">Refresh</button></div>
+ <div id=publicBooks>${publicBooks()}</div>
+ ${libraryKey?`<div class="row wrap"><p>All uploads are public.</p><button class=outline onclick="lockBooks()">End admin session</button></div>
+  <details style="margin-bottom:20px"><summary><b>Import the eight course PDFs</b></summary><p>Choose original filenames. Existing references are skipped.</p><form onsubmit="importSet(event)"><input type=file id=setFiles multiple required accept=".pdf" style="max-width:100%"><button class=primary>Import selected</button></form><ul style="overflow-wrap:anywhere" id=setLog></ul><button class=outline onclick="render()">Refresh list</button></details>
  <form onsubmit="uploadBook(event)">
  <label>Lesson reference<select id=slot style="display:block;max-width:100%">${titles.map((t,i)=>`<option value="${i}">${hasBook(i)?'✓ ':''}${t}</option>`).join('')}<option value=new>Additional book · reading only</option></select></label>
  <input id=pdfFile type=file accept=".pdf,application/pdf" required style="max-width:100%" aria-label="PDF book">
  <button class=primary>Upload PDF</button></form><p class=muted>Up to 90 MiB per PDF. Use the same edition for the lesson page numbers.</p>
- ${catalog.map(b=>`<button class=ref onclick="openPDF('${b.id}',1)"><div>${titles[b.id]||safeName(b.name)}<br><small>${(b.size/1048576).toFixed(1)} MiB · Read PDF</small></div>›</button>`).join('')}`:
- `<p>Unlock to read or upload your PDFs on this device. Refreshing the site locks the library.</p>
- <form onsubmit="unlockBooks(event)"><input id=libraryKey type=password required placeholder="Private library key" aria-label="Library key" autocomplete=off style="max-width:100%"><button class=primary>Unlock</button></form>`}
+`:
+ `<details style="margin-top:20px"><summary>Manage uploads</summary><p>Only the owner needs a key. Anyone can read and download uploaded PDFs.</p>
+ <form onsubmit="unlockBooks(event)"><input id=libraryKey type=password required placeholder="Upload key" aria-label="Upload key" autocomplete=off style="max-width:100%"><button class=primary>Unlock uploads</button></form></details>`}
  <div role=status id=cloudMessage></div></section>`
 }
 function safeName(s){const el=document.createElement('span');el.textContent=s;return el.innerHTML}
 function hasBook(i){return catalog.find(b=>b.id===String(i))}
 function message(s){if($('#cloudMessage'))$('#cloudMessage').textContent=s}
 async function booksAPI(key,url='',options={}){
- const response=await fetch('/api/books'+url,{...options,redirect:'error',cache:'no-store',headers:{...options.headers,Authorization:'Bearer '+key}})
+ const response=await fetch('/api/books'+url,{...options,redirect:'error',cache:'no-store',headers:{...options.headers,...(key?{Authorization:'Bearer '+key}:{})}})
  const result=await response.json().catch(()=>null)
  if(!response.ok||!result)throw Error(result?.error||'Cloud library unavailable. Check the Worker deployment and R2 setup.')
  return result
@@ -27,15 +49,15 @@ async function unlockBooks(e){
  const key=$('#libraryKey').value.trim()
  message('Checking library…')
  try{
-  const result=await booksAPI(key)
+  const result=await booksAPI(key,'?manage=1')
   if(!$('#libraryKey'))return
-  catalog=result.books;libraryKey=key;render()
+  catalog=result.books;loaded=true;libraryKey=key;render()
  }catch(err){message(err.message)}
 }
-function lockBooks(){libraryKey='';catalog=[];closePDF();render()}
+function lockBooks(){libraryKey='';closePDF();render()}
 async function pdfEngine(){
  const pdf=await import('/pdfjs/pdf.min.mjs')
- pdf.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.min.mjs'
+ pdf.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.min.mjs?v=142'
  return pdf
 }
 async function uploadBook(e){
@@ -66,9 +88,22 @@ async function uploadBook(e){
  }catch(err){message(err.message||'Upload failed. Check the PDF and connection.')}
  finally{btn.disabled=false}
 }
-function closePDF(){viewerEpoch++;currentTask?.destroy().catch(()=>{});currentTask=null}
+let openVersion='',idleRelease,activeRender,ready=false
+function releasePDF(){
+ clearTimeout(idleRelease)
+ currentTask?.destroy().catch(()=>{})
+ currentTask=null;openVersion='';ready=false
+}
+function closePDF(){
+ viewerEpoch++
+ activeRender?.cancel();activeRender=null
+ clearTimeout(idleRelease)
+ if(!ready)releasePDF()
+ else idleRelease=setTimeout(releasePDF,120000)
+}
+
 async function openPDF(id,page){
- closePDF()
+ closePDF();clearTimeout(idleRelease)
  const epoch=viewerEpoch
  modal.className='reader'
  modal.innerHTML=`<div class=row><b>${titles[id]||safeName(hasBook(id).name)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
@@ -77,9 +112,15 @@ async function openPDF(id,page){
  try{
   const pdf=await pdfEngine()
   if(epoch!==viewerEpoch)return
-  currentTask=pdf.getDocument({url:'/api/books?id='+id,httpHeaders:{Authorization:'Bearer '+libraryKey},disableStream:true,disableAutoFetch:true,rangeChunkSize:262144,isEvalSupported:false,wasmUrl:'/pdfjs/wasm/',standardFontDataUrl:'/pdfjs/standard_fonts/',cMapUrl:'/pdfjs/cmaps/',cMapPacked:true})
+  const book=hasBook(id)
+  const url='/api/books?id='+id+'&v='+encodeURIComponent(book.etag.replaceAll('"',''))
+  if(!currentTask||openVersion!==url){
+   releasePDF();openVersion=url
+   currentTask=pdf.getDocument({url,disableStream:true,disableAutoFetch:true,rangeChunkSize:book.size<20971520?131072:262144,isEvalSupported:false,wasmUrl:'/pdfjs/wasm/',standardFontDataUrl:'/pdfjs/standard_fonts/',cMapUrl:'/pdfjs/cmaps/',cMapPacked:true})
+  }
   const doc=await currentTask.promise
   if(epoch!==viewerEpoch)return
+  ready=true
   const canvas=$('.paper canvas'),input=$('#pageNo'),label=$('#loading')
   $('#pageCount').textContent='/ '+doc.numPages;input.max=doc.numPages
   let busy=false,zoom=100
@@ -89,11 +130,13 @@ async function openPDF(id,page){
    page=Math.max(1,Math.min(Math.round(n)||1,doc.numPages));input.value=page
    label.textContent='Rendering…'
    try{
-    const p=await doc.getPage(page),base=p.getViewport({scale:1}),viewport=p.getViewport({scale:Math.min(1700/base.width,2400/base.height)})
+    const p=await doc.getPage(page),base=p.getViewport({scale:1}),viewport=p.getViewport({scale:Math.min(Math.min(1700,Math.max(950,innerWidth*devicePixelRatio*1.2))/base.width,2400/base.height)})
     if(epoch!==viewerEpoch)return
     canvas.width=viewport.width;canvas.height=viewport.height
-    await p.render({canvasContext:canvas.getContext('2d'),viewport}).promise
-    canvas.parentElement?.scrollTo(0,0);label.textContent='';p.cleanup()
+    activeRender=p.render({canvasContext:canvas.getContext('2d'),viewport});await activeRender.promise
+    if(epoch!==viewerEpoch)return
+    activeRender=null
+    canvas.parentElement?.scrollTo(0,0);label.textContent=''
    }catch{label.textContent='Page unavailable. Reopen the PDF or check the connection.'}
    finally{busy=false;input.value=page}
   }
@@ -101,9 +144,17 @@ async function openPDF(id,page){
   function resize(d){zoom=Math.min(400,Math.max(100,zoom+d));canvas.style.width=zoom+'%'}
   $('#smaller').onclick=()=>resize(-50);$('#bigger').onclick=()=>resize(50)
   await show(page)
- }catch{if(epoch===viewerEpoch&&$('#loading'))$('#loading').textContent='Could not open this book. Unlock the library again and check your PDF.'}
+ }catch{if(epoch===viewerEpoch&&$('#loading'))$('#loading').textContent='Could not open this book. Refresh Books and try again.'}
 }
 
+window.addEventListener('DOMContentLoaded',()=>{
+ if(location.protocol==='file:')return
+ refreshBooks()
+ const warm=()=>{
+  if(['#books','#lesson'].includes(location.hash.split('/')[0]))pdfEngine().catch(()=>{})
+ }
+ warm();window.addEventListener('hashchange',warm)
+})
 const originalFilenames=["adult-piano-adventures-book-1-by-nancy-f-240113-020222.pdf", "drum book.pdf", "flute essential elements book 1.pdf", "key signature chart.pdf", "piano-course-for-adultlearn.pdf", "string builder violin book 1.pdf", "guitar-scales-complete-fretboard-diagrams-pdf.pdf", "voice lessons handbook.pdf"]
 async function importSet(e){
  e.preventDefault()

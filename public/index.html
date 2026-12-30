@@ -9,7 +9,7 @@
 @media(max-width:520px){nav button{padding:9px 8px;font-size:13px}.reader button{padding:11px}.reader b{font-size:14px}}
 </style>
 <header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div class=avatar>♫</div></div></header><main></main><dialog></dialog>
-<script src="cloud.js"></script><script>
+<script src="cloud.js?v=142"></script><script>
 const names=['Piano','Violin','Guitar','Singing']
 const courses=[
 `Find your five notes|C4 D4 E4 F4 G4 F4 E4 D4 C4|Find the pair of black keys near the center. The white key just left of the pair is middle C. Rest your right thumb there and one finger on each next white key.|Play the pattern with fingers 1 2 3 4 5 4 3 2 1. Count one click per note at 60 BPM. Keep your wrist level.|Repeat three times with the same volume on the way down.
@@ -161,14 +161,19 @@ function bookPanel(id){
  let [keys,task]=study[id]
  return `<section class="panel reading"><small>Book practice${id>=18&&id<24?' · Voice Lessons Handbook':''}</small><p>${task}</p>
  ${keys.map(k=>`<button class=ref data-ref="${k}" onclick="readPage('${k}')">${pageTitle(k)} <span>›</span></button>`).join('')}
- ${keys.every(k=>scans?.[k]||hasBook(k.split('-')[0]))?'':'<p class=muted>Unlock cloud PDFs or load local pages in Books.</p><button class=outline onclick="go(\'books\')">Set up books</button>'}</section>`
+ ${keys.every(k=>scans?.[k]||hasBook(k.split('-')[0]))?'':'<div id=setupBooks><p class=muted>Find references and optional offline pages in Books.</p><button class=outline onclick="go(\'books\')">View books</button></div>'}</section>`
 }
 function shelf(){
  return `<div class=lesson><h1>Practice books</h1><p>Eight references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>${cloudPanel()}
- <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${!embedded&&!scans['7-6']?'<p>For voice pages, load the new private edition or upload the handbook to Cloud books.</p><input type=file accept=".html" style="max-width:100%" aria-label="Update private pages" onchange="importPages(this.files[0])">':''}${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Connect your pages</h3><p>Select Cadence-1.4.0-Private.html once to load all eight sets of pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
+ <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${!embedded&&!scans['7-6']?'<p>For voice pages, load the new private edition or upload the handbook to Cloud books.</p><input type=file accept=".html" style="max-width:100%" aria-label="Update private pages" onchange="importPages(this.files[0])">':''}${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Optional offline pages</h3><p>Select Cadence-1.4.0-Private.html once to load all eight sets of pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
  ${titles.map((t,i)=>`<details class=panel><summary><b>${t}</b></summary>${study.map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[Math.floor(j/6)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[Math.floor(j/6)][j%6][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
 }
-function readPage(k){
+async function readPage(k){
+ if(typeof pendingCatalog!=='undefined'&&pendingCatalog&&!scans?.[k]){
+  const start=location.hash
+  await pendingCatalog
+  if(location.hash!==start)return
+ }
  const [id,num]=k.split('-')
  if(hasBook(id))return openPDF(id,+num)
  if(!scans?.[k])return go('books')
