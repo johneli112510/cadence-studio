@@ -9,7 +9,7 @@
 @media(max-width:520px){nav button{padding:9px 8px;font-size:13px}.reader button{padding:11px}.reader b{font-size:14px}}
 </style>
 <header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div class=avatar>♫</div></div></header><main></main><dialog></dialog>
-<script>
+<script src="cloud.js"></script><script>
 const names=['Piano','Violin','Guitar','Singing']
 const courses=[
 `Find your five notes|C4 D4 E4 F4 G4 F4 E4 D4 C4|Find the pair of black keys near the center. The white key just left of the pair is middle C. Rest your right thumb there and one finger on each next white key.|Play the pattern with fingers 1 2 3 4 5 4 3 2 1. Count one click per note at 60 BPM. Keep your wrist level.|Repeat three times with the same volume on the way down.
@@ -116,7 +116,7 @@ function card(n,c){return `<button class=card onclick="go('course/${c}')"><div c
 function go(h){location.hash=h}
 function listing(c){return courses[c].map(([t],i)=>`<button class="row item" onclick="go('lesson/${6*c+i}')"><small>${state.done[c*6+i]?'&#10003;':'0'+(i+1)}</small><div>${t}</div><span class=muted>${i<3?'Basics':'Technique'}</span> ›</button>`).join('')}
 function flute(){return `<details class=panel open><summary>Concert flute fingerings</summary><p>Hold the left B thumb key and right E♭ pinky key for all five notes. Read each hand from index to middle to ring finger. Filled circles mean press.</p>${['B4','A4','G4','F4','E4'].map((n,i)=>`<div style="font:17px/2 monospace">${n}　 L ${('●'.repeat(i+1)+'○○○○○').slice(0,3)}　 R ${('●'.repeat(i+1)+'○○○○○').slice(3,6)}</div>`).join('')}</details>`}
-const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams']
+const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila']
 const study=`0-9 0-10 0-18|Look at the hand photos. Place your right thumb on C and check the finger numbers before adding F and G. Can you find C again from a different pair of black keys?
 4-14 0-10|Compare the two hands in the C–D–E groups. Try the printed left-hand fingering first. Then extend to five keys with finger 5 on C and describe what changed.
 4-122 3-1|Locate C major in the chart. Trace just the first octave of the right-hand scale on the page. Circle the thumb crossing mentally, then play it without looking down.
@@ -135,12 +135,12 @@ const study=`0-9 0-10 0-18|Look at the hand photos. Place your right thumb on C 
 6-5 6-6|Compare the red roots for A minor and E minor. Locate each open bass note. Play only the bass change twice before you add the remaining chord tones.
 6-19 6-6|Use the timing advice at the end of the book. Set a slow pulse, mute the strings and count the upstrokes aloud. Repeat on Em and keep the same hand motion.
 6-5 6-18|Read the bottom A minor diagram. Trace the pitches on strings 5, 3, 2 and 1 for your Am shape. Say the pitch names in picking order before playing.
-2-3|Use only the posture and airflow section as a breathing exercise. Feel a quiet stream on your palm, then change to a gentle hum. Keep your normal singing mouth position.
-0-23 3-1|Use the keyboard picture to visualize a small step. Sing C to D, then compare it with C to E in the lesson. Which jump sounds wider? Choose a comfortable octave.
-3-1|Look up D major and name its two sharps. Which one occurs in the five-note exercise? Keep that pitch steady as you switch from oo to ah.
-4-22 2-20|Compare the articulation symbols with the flute slur. Trace one curve while singing several pitches on a single vowel. Listen for any gaps between notes.
-0-23 0-24|Compare a step with a skip on the keyboard. Sing each from the same home note. Predict the third before checking it with the pitch player.
-0-57 3-1|Find C major and its relative minor. Identify the bottom and middle notes of the C triad, then hum the bottom note while the upper note plays. Move both voices up one scale step.
+7-6 7-18|Read the breathing cycle on page 6 and the humming notes for warm-ups 1–4 on page 18. Release a quiet “s” for four beats. Reset, then hum the five notes at a comfortable pitch. Can you finish with breath to spare?
+7-7 0-23 3-1|Onset means the moment your voice begins. After reading page 7, play one pitch and wait for silence. Start softly on “oo”, then repeat on “mm”. Check the start of each sound against the pitch player. Which syllable lands more accurately?
+7-8 7-19 3-1|Review the vowel chart and the notes for exercises 10 and 14. Sing the pattern once on each of “ee”, “ah” and “oo”. Hold the last note steady through a vowel change. Use the chart for D major to check F♯ before transposing.
+7-20 7-14 4-22 2-20|Read the note on exercise 13. Connect the phrase on “oo”, then change to “ah” halfway through without restarting the sound. Use the dynamic control section to try a small swell and return to your starting volume.
+7-19 7-18 0-23 0-24|Try the question-and-answer idea from exercise 9. Ask “What day is it?” and sing your answer on the first two pitches. Repeat with a wider jump. Identify the step and the skip using the keyboard diagrams, then sing each without the guide.
+7-21 0-57 3-1|Read exercise 21 on listening for notes inside chords. For this simpler drill, play a C major triad, release it and hum E. Check your pitch. Now sing the lower line against the example and listen for the third between the parts.
 2-3 2-47|Compare your lip placement with the headjoint guidance, then locate B natural in the lowest row of the first fingering chart. Check the thumb key before you play.
 2-47|Read the first-octave B, A and G diagrams. Name the finger that changes at each step, then practice silently before using air.
 2-20|Find the two-note slur and the four-note slur. Play G to A in one breath, then connect four notes. Check that only the first note starts with the tongue.
@@ -159,18 +159,20 @@ const allRefs=[...new Set(study.flatMap(s=>s[0]))]
 function pageTitle(key){let [i,n]=key.split('-');return titles[i]+' · PDF p. '+n}
 function bookPanel(id){
  let [keys,task]=study[id]
- return `<section class="panel reading"><small>Book practice${id>=18&&id<24?' · Adapted for voice':''}</small><p>${task}</p>
+ return `<section class="panel reading"><small>Book practice${id>=18&&id<24?' · Voice Lessons Handbook':''}</small><p>${task}</p>
  ${keys.map(k=>`<button class=ref data-ref="${k}" onclick="readPage('${k}')">${pageTitle(k)} <span>›</span></button>`).join('')}
- ${scans?'':'<p class=muted>To view scans here, load your private Cadence HTML file from Books.</p><button class=outline onclick="go(\'books\')">Set up books</button>'}</section>`
+ ${keys.every(k=>scans?.[k]||hasBook(k.split('-')[0]))?'':'<p class=muted>Unlock cloud PDFs or load local pages in Books.</p><button class=outline onclick="go(\'books\')">Set up books</button>'}</section>`
 }
 function shelf(){
- return `<div class=lesson><h1>Practice books</h1><p>Seven references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>
- <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Connect your pages</h3><p>Select Cadence-1.2.0-Private.html once to load all seven sets of pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
+ return `<div class=lesson><h1>Practice books</h1><p>Eight references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>${cloudPanel()}
+ <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${!embedded&&!scans['7-6']?'<p>For voice pages, load the new private edition or upload the handbook to Cloud books.</p><input type=file accept=".html" style="max-width:100%" aria-label="Update private pages" onchange="importPages(this.files[0])">':''}${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Connect your pages</h3><p>Select Cadence-1.4.0-Private.html once to load all eight sets of pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
  ${titles.map((t,i)=>`<details class=panel><summary><b>${t}</b></summary>${study.map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[Math.floor(j/6)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[Math.floor(j/6)][j%6][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
 }
 function readPage(k){
- if(!scans)return go('books')
- let keys=study[state.last][0],j=keys.indexOf(k)
+ const [id,num]=k.split('-')
+ if(hasBook(id))return openPDF(id,+num)
+ if(!scans?.[k])return go('books')
+ let keys=study[state.last][0].filter(key=>scans[key]),j=keys.indexOf(k)
  modal.className='reader'
  modal.innerHTML=`<div class=row><b>${pageTitle(k)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
  <div class=row><button onclick="zoomPage(-1)">−</button><button onclick="zoomPage(0)">Fit width</button><button onclick="zoomPage(1)">+</button>
@@ -200,12 +202,12 @@ async function importPages(file){
   const html=await file.text(),tag='<script id="privatePages" type="application/json">',i=html.indexOf(tag)
   if(i<0)throw Error()
   let data=JSON.parse(html.slice(i+tag.length,html.indexOf('<',i+tag.length)))
-  if(!allRefs.every(k=>typeof data[k]==='string'&&data[k].startsWith('/9j/')))throw Error()
-  scans=Object.fromEntries(allRefs.map(k=>[k,data[k]]))
+  if(!allRefs.filter(k=>!k.startsWith('7-')).every(k=>typeof data[k]==='string'&&data[k].startsWith('/9j/')))throw Error()
+  scans=Object.fromEntries(allRefs.filter(k=>typeof data[k]==='string'&&data[k].startsWith('/9j/')).map(k=>[k,data[k]]))
   let saved=true
   try{await localPages('put',scans)}catch{saved=false}
   if(location.hash==='#books'){render();feedback(saved?'Ready for practice.':'Pages available for this session only.')}
- }catch{feedback('Choose the original Cadence 1.2.0 private HTML file.')}
+ }catch{feedback('Choose the original Cadence 1.4.0 private HTML file.')}
 }
 async function removePages(){
  try{await localPages('delete');scans=null;render()}catch{$('#status').textContent='Unable to clear storage. Check browser permissions.'}
@@ -258,6 +260,6 @@ function tool(j){stop();modal.innerHTML=`<div class=row><h3>${tools[j]}</h3><but
 `<div class=big id=bpm>${state.bpm} BPM</div><input aria-label=Tempo type=range min=40 max=200 value=${state.bpm} oninput="state.bpm=+this.value;$('#bpm').textContent=this.value+' BPM';save();if(tick){metro();metro()}"><p id=beat>4 beats per bar</p><button class=primary id=met onclick="metro()">Start</button>`,
 `<p>Choose a reference pitch · A4 = 440 Hz</p><select aria-label=Pitch onchange="pitch=+this.value;tone(pitch,2)">${seq(61).map(i=>`<option value=${i+36} ${i+36===pitch?'selected':''}>${nameOf(i+36)}</option>`).join('')}</select><button class=primary onclick="tone(pitch,2)">▶ Play pitch</button>`,
 `<div class=big id=time>${time()}</div>${[5,10,15,20].map(m=>`<button class=outline onclick="pause();remaining=${m*60};tool(2)">${m} min</button>`).join('')}<p>Close this window to practice while the timer runs.</p><button id=run class=primary onclick="run()">${timer?'Pause':remaining?'Start':'Restart'}</button>`][j]}</div>`;if(!modal.open)modal.showModal()}
-modal.onclose=()=>{modal.className='';modal.innerHTML='';if($('#speed')){$('#speed').textContent=state.bpm;$('.lesson input[type=range]').value=state.bpm}clearInterval(tick);tick=null;if($('#listen'))$('.lesson .panel p').textContent='Tap a note or play the sequence at '+state.bpm+' BPM.';if(!timer)$('#clock').hidden=true}
+modal.onclose=()=>{closePDF();modal.className='';modal.innerHTML='';if($('#speed')){$('#speed').textContent=state.bpm;$('.lesson input[type=range]').value=state.bpm}clearInterval(tick);tick=null;if($('#listen'))$('.lesson .panel p').textContent='Tap a note or play the sequence at '+state.bpm+' BPM.';if(!timer)$('#clock').hidden=true}
 window.onhashchange=render;render()
 </script></html>

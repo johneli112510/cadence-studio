@@ -1,0 +1,6 @@
+*.pdf
+*-Private.html
+.dev.vars*
+.env*
+.wrangler/
+node_modules/
