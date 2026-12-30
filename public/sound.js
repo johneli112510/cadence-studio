@@ -4,6 +4,7 @@ function sessionMode(type){
 }
 function soundMessage(text){
  const el=document.getElementById('soundStatus')
+ if(!document.getElementById('soundSettings').open)text=''
  el.textContent=text;el.hidden=!text
 }
 function audio(){
@@ -52,7 +53,7 @@ async function checkSound(alternate=false){
   await Promise.all([current.resume(),ready])
   if(ticket!==routeId||ctx!==current)return
   tone(69,1.6)
-  soundMessage('Test note · '+(alternate?'Media playback':'Direct playback')+'. If silent, raise media volume and check Bluetooth or try the other output.')
+  soundMessage(''+(alternate?'Media playback':'Direct playback')+'. No sound? Check volume or Bluetooth.')
  }catch{
   if(bus)directRoute()
   soundMessage('Playback did not start. Check Chrome’s sound permission and tap Test sound again.')
