@@ -106,10 +106,13 @@ function closePDF(){
 async function openPDF(id,page){
  closePDF();clearTimeout(idleRelease)
  const epoch=viewerEpoch
+ const mobile=useBookView()?bookView(titles[id]||hasBook(id).name):null
+ if(!mobile){
  modal.className='reader'
  modal.innerHTML=`<div class=row><b>${titles[id]||safeName(hasBook(id).name)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
  <div class="row wrap"><button id=prevPage>‹</button><label>Page <input id=pageNo type=number min=1 style="width:78px" value="${page}"> <span id=pageCount></span></label><button id=nextPage>›</button><button id=smaller>−</button><button id=bigger>+</button></div><div id=loading role=status>Opening PDF…</div><div class=paper><canvas style="width:100%"></canvas></div>`
  if(!modal.open)modal.showModal()
+ }
  try{
   const pdf=await pdfEngine()
   if(epoch!==viewerEpoch)return
@@ -122,6 +125,7 @@ async function openPDF(id,page){
   const doc=await currentTask.promise
   if(epoch!==viewerEpoch)return
   ready=true
+  if(mobile)return await mobilePDF(mobile,doc,page)
   const canvas=$('.paper canvas'),input=$('#pageNo'),label=$('#loading')
   $('#pageCount').textContent='/ '+doc.numPages;input.max=doc.numPages
   let busy=false,zoom=100
@@ -145,7 +149,7 @@ async function openPDF(id,page){
   function resize(d){zoom=Math.min(400,Math.max(100,zoom+d));canvas.style.width=zoom+'%'}
   $('#smaller').onclick=()=>resize(-50);$('#bigger').onclick=()=>resize(50)
   await show(page)
- }catch{if(epoch===viewerEpoch&&$('#loading'))$('#loading').textContent='Could not open this book. Refresh Books and try again.'}
+ }catch{if(mobile)return mobile.fail();if(epoch===viewerEpoch&&$('#loading'))$('#loading').textContent='Could not open this book. Refresh Books and try again.'}
 }
 
 window.addEventListener('DOMContentLoaded',()=>{

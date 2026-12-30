@@ -1,0 +1,20 @@
+html.readingBook,html.readingBook body{overflow:hidden;overscroll-behavior:none}
+dialog.bookView{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100vh;height:100dvh;max-height:none;max-width:none;border:0;border-radius:0;overflow:hidden;background:#101613;color:white;overscroll-behavior:none}
+.bookStage{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;display:grid;place-items:center}
+.bookStage>*{position:absolute;pointer-events:none;display:block;background:white;box-shadow:0 0 22px #0006;transform-origin:center}
+.bookBar{position:absolute;display:flex;align-items:center;gap:6px;z-index:2;transition:opacity .18s;background:rgba(14,38,32,.94);left:0;right:0;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+.bookTop{top:0;justify-content:space-between;padding-top:max(5px,env(safe-area-inset-top));padding-bottom:5px}
+.bookTop strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;padding-left:6px}
+.bookBottom{bottom:0;justify-content:center;padding-top:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.bookBar button{display:grid;place-items:center;background:#ffffff15;color:#fff;min-width:42px;height:44px;padding:0 8px;font-size:22px}
+.bookBar #fitBook{font-size:14px}
+.bookBar input{color:#143d30;background:#fffcf5;margin:0;padding:8px 2px;font-size:16px;width:55px;text-align:center}
+.bookBar label{font-size:14px;white-space:nowrap}
+.bookBar button:disabled{opacity:.4}
+.turnHint,.bookView #loading{display:block;position:absolute;left:50%;right:auto;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));border-radius:20px;background:#112c26e8;padding:7px 12px;font-size:13px;width:max-content;max-width:92%;text-align:center;pointer-events:none}
+.bookView #loading{bottom:50%;z-index:3;pointer-events:auto}
+.bookView #loading:empty{display:none}
+.bookView.quiet .bookBar{opacity:0;pointer-events:none}
+@media(max-width:380px){.bookBottom{gap:3px}.bookBottom button{min-width:36px;padding:0 6px}.bookBar input{width:44px}}
+@media(prefers-reduced-motion:reduce){.bookBar{transition:none}}
+.bookBar button{touch-action:manipulation}

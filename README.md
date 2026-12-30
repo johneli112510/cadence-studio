@@ -1,4 +1,6 @@
-# Cadence 1.5.0
+# Cadence 1.6.0
+
+On phones and tablets, PDFs and saved lesson pages fill the available screen. Swipe left or up to advance, right or down to go back, or tap either edge. Tap the center to toggle controls. Pinch to zoom and drag to pan. Tap Fit to resume page turns. Browser bars may remain visible where native fullscreen is unavailable.
 
 Six courses with six guided exercises each. Choose any lesson. Play individual synthesized reference pitches or hear a sequence. The metronome tempo also controls example playback. Leave the page open for the timer. Completion dates, journal entries and tempo are stored in localStorage per browser and origin. The public library serves PDFs from R2. Progress remains device-local. Clearing browser data removes progress.
 

@@ -9,7 +9,7 @@
 @media(max-width:520px){nav button{padding:9px 8px;font-size:13px}.reader button{padding:11px}.reader b{font-size:14px}}
 </style>
 <header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div class=avatar>♫</div></div></header><main></main><dialog></dialog>
-<script src="cloud.js?v=150"></script><script>
+<link rel="stylesheet" href="reader.css?v=160"><script src="reader.js?v=160"></script><script src="cloud.js?v=160"></script><script>
 const names=['Piano','Violin','Guitar','Singing']
 const courses=[
 `Find your five notes|C4 D4 E4 F4 G4 F4 E4 D4 C4|Find the pair of black keys near the center. The white key just left of the pair is middle C. Rest your right thumb there and one finger on each next white key.|Play the pattern with fingers 1 2 3 4 5 4 3 2 1. Count one click per note at 60 BPM. Keep your wrist level.|Repeat three times with the same volume on the way down.
@@ -165,7 +165,7 @@ function bookPanel(id){
 }
 function shelf(){
  return `<div class=lesson><h1>Practice books</h1><p>Nine references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>${cloudPanel()}
- <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${!embedded&&!scans['8-4']?'<p>For the new violin pages, import the updated private edition or add the violin book to Cloud books.</p><input type=file accept=".html" style="max-width:100%" aria-label="Update private pages" onchange="importPages(this.files[0])">':''}${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Optional offline pages</h3><p>Select Cadence-1.5.0-Private.html once to load all nine sets of pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
+ <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${!embedded&&!scans['8-4']?'<p>For the new violin pages, import the updated private edition or add the violin book to Cloud books.</p><input type=file accept=".html" style="max-width:100%" aria-label="Update private pages" onchange="importPages(this.files[0])">':''}${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Optional offline pages</h3><p>Select your Cadence private HTML file to load the reference pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
  ${titles.map((t,i)=>`<details class=panel><summary><b>${t}</b></summary>${study.map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[Math.floor(j/6)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[Math.floor(j/6)][j%6][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
 }
 async function readPage(k){
@@ -178,6 +178,16 @@ async function readPage(k){
  if(hasBook(id))return openPDF(id,+num)
  if(!scans?.[k])return go('books')
  let keys=study[state.last][0].filter(key=>scans[key]),j=keys.indexOf(k)
+ if(j<0){keys=[k];j=0}
+ if(useBookView()){
+  const view=bookView(pageTitle(k))
+  return view.start(keys.length,j+1,async n=>{
+   const key=keys[n-1],im=new Image()
+   im.alt=pageTitle(key);im.src='data:image/jpeg;base64,'+scans[key]
+   await im.decode()
+   return im
+  },n=>pageTitle(keys[n-1]))
+ }
  modal.className='reader'
  modal.innerHTML=`<div class=row><b>${pageTitle(k)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
  <div class=row><button onclick="zoomPage(-1)">−</button><button onclick="zoomPage(0)">Fit width</button><button onclick="zoomPage(1)">+</button>
@@ -212,7 +222,7 @@ async function importPages(file){
   let saved=true
   try{await localPages('put',scans)}catch{saved=false}
   if(location.hash==='#books'){render();feedback(saved?'Ready for practice.':'Pages available for this session only.')}
- }catch{feedback('Choose the original Cadence 1.5.0 private HTML file.')}
+ }catch{feedback('Choose a Cadence private HTML file.')}
 }
 async function removePages(){
  try{await localPages('delete');scans=null;render()}catch{$('#status').textContent='Unable to clear storage. Check browser permissions.'}
@@ -267,6 +277,6 @@ function tool(j){stop();modal.innerHTML=`<div class=row><h3>${tools[j]}</h3><but
 `<div class=big id=bpm>${state.bpm} BPM</div><input aria-label=Tempo type=range min=40 max=200 value=${state.bpm} oninput="state.bpm=+this.value;$('#bpm').textContent=this.value+' BPM';save();if(tick){metro();metro()}"><p id=beat>4 beats per bar</p><button class=primary id=met onclick="metro()">Start</button>`,
 `<p>Choose a reference pitch · A4 = 440 Hz</p><select aria-label=Pitch onchange="pitch=+this.value;tone(pitch,2)">${seq(61).map(i=>`<option value=${i+36} ${i+36===pitch?'selected':''}>${nameOf(i+36)}</option>`).join('')}</select><button class=primary onclick="tone(pitch,2)">▶ Play pitch</button>`,
 `<div class=big id=time>${time()}</div>${[5,10,15,20].map(m=>`<button class=outline onclick="pause();remaining=${m*60};tool(2)">${m} min</button>`).join('')}<p>Close this window to practice while the timer runs.</p><button id=run class=primary onclick="run()">${timer?'Pause':remaining?'Start':'Restart'}</button>`][j]}</div>`;if(!modal.open)modal.showModal()}
-modal.onclose=()=>{closePDF();modal.className='';modal.innerHTML='';if($('#speed')){$('#speed').textContent=state.bpm;$('.lesson input[type=range]').value=state.bpm}clearInterval(tick);tick=null;if($('#listen'))$('.lesson .panel p').textContent='Tap a note or play the sequence at '+state.bpm+' BPM.';if(!timer)$('#clock').hidden=true}
+modal.onclose=()=>{disposeBook();closePDF();modal.className='';modal.innerHTML='';if($('#speed')){$('#speed').textContent=state.bpm;$('.lesson input[type=range]').value=state.bpm}clearInterval(tick);tick=null;if($('#listen'))$('.lesson .panel p').textContent='Tap a note or play the sequence at '+state.bpm+' BPM.';if(!timer)$('#clock').hidden=true}
 window.onhashchange=render;render()
 </script></html>
