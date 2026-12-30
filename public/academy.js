@@ -106,6 +106,7 @@ function pitchPanel(c){
 }
 function stopLab(){
  labEpoch++;clearInterval(labTimer)
+ if(ctx)sessionMode('playback')
  micStream?.getTracks().forEach(t=>t.stop());micStream=null
  if($('#pitchOut'))$('#pitchOut').textContent='Mic off'
  if($('#tapper'))$('#tapper').disabled=true
@@ -128,7 +129,7 @@ function detectPitch(a,sr){
  return sr/(k+.5*(scores[k-1]-scores[k+1])/(scores[k-1]+scores[k+1]-2*top))
 }
 async function listenPitch(){
- stopLab();endDrone();audio()
+ stopLab();endDrone();audio();sessionMode('play-and-record')
  const epoch=labEpoch,out=$('#pitchOut')
  out.textContent='Allow microphone access…'
  try{

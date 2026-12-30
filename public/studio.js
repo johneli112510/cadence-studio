@@ -111,7 +111,7 @@ function drone(){
  const note=12*(1+Number(midi.slice(-1)))+chrom.indexOf(midi.slice(0,-1))+shift
  const o=ctx.createOscillator(),g=ctx.createGain()
  o.frequency.value=440*2**((note-69)/12)
- g.gain.value=.045;o.connect(g);g.connect(ctx.destination)
+ g.gain.value=.045;o.connect(g);g.connect(bus)
  droneVoice=o;o.onended=()=>{if(droneVoice===o)endDrone()}
  o.start();o.stop(ctx.currentTime+60)
  $('#drone').textContent='Stop drone · '+nameOf(note)

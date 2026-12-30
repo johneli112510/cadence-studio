@@ -8,9 +8,9 @@
 .ref{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;padding:13px;background:#eaf0e7;margin:7px 0;border-radius:10px}.ref span{font-size:20px}.reader{width:min(970px,97vw);padding:12px}.paper{height:68vh;overflow:auto;background:#eee}.paper img{display:block}summary{cursor:pointer}.reading p{color:#243e33}
 @media(max-width:520px){nav button{padding:9px 8px;font-size:13px}.reader button{padding:11px}.reader b{font-size:14px}}
 .acad .row{flex-wrap:wrap}.acad select,.acad input{max-width:100%;font-size:16px}.acad label{display:block;margin:12px 0}.acad button{margin:3px 1px}.acad svg{display:block;width:100%;max-width:540px;margin:auto}.acad .readout{font: bold 24px Georgia;padding:14px 0}.term{background:#173f35;color:white;padding:20px;border-radius:16px;margin:18px 0}.term p,.term small{color:#f5e7bf}.term button{background:#f5e7bf;color:#173f35}.acad .ref{text-align:left;white-space:normal}.acad progress{width:100%;accent-color:#246951}.acad fieldset{border:0;padding:0;min-width:0}</style>
-<header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div class=avatar>♫</div></div></header><main></main><dialog></dialog>
+<header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div class=avatar>♫</div></div></header><div style="width:min(1130px,91%);margin:10px auto 0"><button class=outline onclick="checkSound()">♪ Test sound</button> <button class=outline onclick="checkSound(true)">Media output</button><div role=status id=soundStatus hidden style="padding:8px 0;font-size:14px"></div></div><main></main><dialog></dialog>
 <style>.conservatory{border-top:4px solid #b79052}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px}.steps button{text-align:left;background:#eeeae1;color:#214638;padding:12px 8px}.steps [aria-pressed=true]{background:#164c40;color:white}.conservatory details,#review details{margin:16px 0;border-top:1px solid #ddd;padding-top:14px}.conservatory button,#review button{margin:3px 0}.conservatory summary,#review summary{cursor:pointer;font-weight:600}#review label{display:block;margin:16px 0}#review select{width:100%;margin-top:6px}#review input{width:86px}.steps,#review{scroll-margin-top:90px}</style>
-<link rel="stylesheet" href="reader.css?v=160"><script src="reader.js?v=160"></script><script src="curriculum.js?v=170"></script><script src="academy.js?v=180"></script><script src="studio.js?v=170"></script><script src="cloud.js?v=160"></script><script>
+<link rel="stylesheet" href="reader.css?v=160"><script src="reader.js?v=160"></script><script src="curriculum.js?v=170"></script><script src="sound.js?v=181"></script><script src="academy.js?v=181"></script><script src="studio.js?v=181"></script><script src="cloud.js?v=160"></script><script>
 const names=['Piano','Violin','Guitar','Singing']
 const courses=[
 `Find your five notes|C4 D4 E4 F4 G4 F4 E4 D4 C4|Find the pair of black keys near the center. The white key just left of the pair is middle C. Rest your right thumb there and one finger on each next white key.|Play the pattern with fingers 1 2 3 4 5 4 3 2 1. Count one click per note at 60 BPM. Keep your wrist level.|Repeat three times with the same volume on the way down.
@@ -74,7 +74,7 @@ function hit(k){
   src.frequency.exponentialRampToValueAtTime(k==='K'?52:108,t+.085)
   src.connect(g)
  }
- g.connect(ctx.destination)
+ g.connect(bus)
  g.gain.setValueAtTime(k==='H'?.13:.36,t)
  g.gain.exponentialRampToValueAtTime(.0001,t+duration)
  src.start();src.stop(t+duration)
@@ -265,8 +265,8 @@ function nameOf(m){return chrom[m%12]+(Math.floor(m/12)-1)}
 const violinMap={G3:'G · 0',D4:'D · 0',E4:'D · 1','F#4':'D · 2↑',G4:'D · 3',A4:'A · 0',B4:'A · 1','C#5':'A · 2↑',D5:'A · 3',E5:'E · 0'}
 function violinLabel(n){return state.last>=6&&state.last<12?`<br><span style="font-size:12px;font-weight:400">${violinMap[n]}</span>`:''}
 function drawNotes(){$('.notes').innerHTML=pattern.map(n=>{let m=12*(1+Number(n.slice(-1)))+chrom.indexOf(n.slice(0,-1))+shift;return `<button data-midi="${m}" onclick="stop();tone(${m})">${nameOf(m)}${violinLabel(n)}</button>`}).join('')}
-function audio(){ctx??=new(window.AudioContext||window.webkitAudioContext)();ctx.resume()}
-function tone(m,d=.8){audio();let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.value=440*2**((m-69)/12);o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.17,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start();o.stop(t+d);return o}
+
+function tone(m,d=.8){audio();let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.value=440*2**((m-69)/12);o.connect(g);g.connect(bus);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.17,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start();o.stop(t+d);return o}
 function stop(){stopDrums();clearTimeout(play);play=null;voice?.stop();voice=null;$('.on')?.classList.remove('on');if($('#listen'))$('#listen').textContent='▶ Play sequence'}
 function example(){if(play)return stop();audio();$('#listen').textContent='■ Stop';let k=0,bs=document.querySelectorAll('.notes button');function next(){$('.on')?.classList.remove('on');if(k===bs.length)return stop();let b=bs[k++];b.classList.add('on');voice=tone(+b.dataset.midi,55/state.bpm);play=setTimeout(next,60000/state.bpm)}next()}
 let end,timer
