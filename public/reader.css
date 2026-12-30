@@ -18,3 +18,22 @@ dialog.bookView{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100v
 @media(max-width:380px){.bookBottom{gap:3px}.bookBottom button{min-width:36px;padding:0 6px}.bookBar input{width:44px}}
 @media(prefers-reduced-motion:reduce){.bookBar{transition:none}}
 .bookBar button{touch-action:manipulation}
+.inkPaper{position:relative;line-height:0;user-select:none;-webkit-user-select:none}
+.bookStage>.inkPaper{position:absolute}
+.inkPaper>:first-child{display:block;width:100%;height:auto}
+.inkLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply}
+.inking .paper{touch-action:none;cursor:crosshair}
+.inkTools:not([hidden]){display:flex;justify-content:center;align-items:center;gap:2px;background:#163b32;padding:4px;border-radius:12px;color:white}
+.inkTools button,.reader .inkTools button,.bookBar .inkToggle{font-size:14px;padding:10px 8px;color:white}
+.inkTools button[aria-pressed=true]{background:#fff;color:#173d32}
+.inkTools button[data-ink=pen]{box-shadow:inset 0 -3px #ef4848}
+.inkTools button[data-ink=highlight]{box-shadow:inset 0 -3px #ffda00}
+.inkTools button:disabled{opacity:.5}
+.inkStatus,.inkToggle[hidden],.inking .turnHint,.inking .bookTop strong{display:none}
+.inking .inkStatus{display:block;text-align:center;font:12px Arial;letter-spacing:0;text-transform:none;padding:4px}
+.bookView.inking .bookTop{justify-content:flex-end;background:none;pointer-events:none}
+.bookView.inking .bookTop button{pointer-events:auto;background:#163b32}
+.bookView .inkTools,.bookView .inkStatus{position:absolute;z-index:4;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}
+.bookView .inkStatus{top:calc(53px + env(safe-area-inset-top));background:#163b32;color:white;border-radius:6px}
+@media(max-width:530px){.bookView .inkTools{left:4px;transform:none;width:calc(100% - 65px);gap:0}.inkTools button{padding:11px 1vw;font-size:clamp(10px,3vw,14px)}}
+.bookStage .inkPaper>:first-child{height:100%}

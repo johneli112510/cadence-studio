@@ -107,7 +107,8 @@ async function openPDF(id,page,score=null){
  const display=score?score.title:titles[id]||hasBook(id).name
  closePDF();clearTimeout(idleRelease)
  const epoch=viewerEpoch
- const mobile=useBookView()?bookView(display):null
+ const inkKey=n=>[score?'score':'book',id,(score||hasBook(id)).etag,n].join(':')
+ const mobile=useBookView()?bookView(display,inkKey):null
  if(!mobile){
  modal.className='reader'
  modal.innerHTML=`<div class=row><b>${safeName(display)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
@@ -128,11 +129,13 @@ async function openPDF(id,page,score=null){
   ready=true
   if(mobile)return await mobilePDF(mobile,doc,page)
   const canvas=$('.paper canvas'),input=$('#pageNo'),label=$('#loading')
+  const wrap=inkWrap(canvas),tools=inkTools($('.paper'),false)
+  wrap.style.width='100%'
   $('#pageCount').textContent='/ '+doc.numPages;input.max=doc.numPages
   let busy=false,zoom=100
   async function show(n){
    if(busy)return
-   busy=true
+   busy=true;wrap.style.visibility='hidden'
    page=Math.max(1,Math.min(Math.round(n)||1,doc.numPages));input.value=page
    label.textContent='Rendering…'
    try{
@@ -142,12 +145,12 @@ async function openPDF(id,page,score=null){
     activeRender=p.render({canvasContext:canvas.getContext('2d'),viewport});await activeRender.promise
     if(epoch!==viewerEpoch)return
     activeRender=null
-    canvas.parentElement?.scrollTo(0,0);label.textContent=''
+    wrap.width=canvas.width;wrap.height=canvas.height;tools.mount(wrap,inkKey(page));wrap.style.visibility='visible';wrap.parentElement.scrollTo(0,0);label.textContent=''
    }catch{label.textContent='Page unavailable. Reopen the PDF or check the connection.'}
    finally{busy=false;input.value=page}
   }
   $('#prevPage').onclick=()=>show(page-1);$('#nextPage').onclick=()=>show(page+1);input.onchange=()=>show(+input.value)
-  function resize(d){zoom=Math.min(400,Math.max(100,zoom+d));canvas.style.width=zoom+'%'}
+  function resize(d){zoom=Math.min(400,Math.max(100,zoom+d));wrap.style.width=zoom+'%'}
   $('#smaller').onclick=()=>resize(-50);$('#bigger').onclick=()=>resize(50)
   await show(page)
  }catch{if(mobile)return mobile.fail();if(epoch===viewerEpoch&&$('#loading'))$('#loading').textContent='Could not open this book. Refresh Books and try again.'}
@@ -191,4 +194,3 @@ async function importSet(e){
  button.disabled=false
  if(log.isConnected)message('Batch finished. Select Refresh list to see your books.')
 }
-

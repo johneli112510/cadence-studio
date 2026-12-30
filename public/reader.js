@@ -4,7 +4,7 @@ function useBookView(){
    (navigator.maxTouchPoints>1 && (/iPad|iPhone|Android/.test(navigator.userAgent)||navigator.platform==='MacIntel'))
 }
 let disposeBook=()=>{}
-function bookView(title){
+function bookView(title,inkKey){
  disposeBook()
  const life=new AbortController(), signal=life.signal
  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal})
@@ -33,12 +33,13 @@ function bookView(title){
  }
  let page=0,total=0,wanted=0,source,describe,visible=null,renderSeq=0
  let hideTimer,warmTimer,zoom=1,x=0,y=0,drag=null,pinch=null,ignore=false
+ const ink=inkTools(stage,true,()=>controls())
  const points=new Map(),sheets=new Map()
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  function controls(show=true){
   clearTimeout(hideTimer)
-  modal.classList.toggle('quiet',!show)
+  modal.classList.toggle('quiet',!show&&!ink.active)
   if(show&&page&&!label.textContent&&document.activeElement!==input)
    hideTimer=setTimeout(()=>controls(false),3000)
  }
@@ -66,7 +67,7 @@ function bookView(title){
  }
  function get(n){
   if(!sheets.has(n)){
-   const promise=source(n).catch(err=>{if(sheets.get(n)===promise)sheets.delete(n);throw err})
+   const promise=source(n).then(inkWrap).catch(err=>{if(sheets.get(n)===promise)sheets.delete(n);throw err})
    sheets.set(n,promise)
   }
   return sheets.get(n)
@@ -86,7 +87,7 @@ function bookView(title){
    const direction=Math.sign(n-page),old=visible
    page=n;visible=sheet;name.textContent=describe?describe(n):title
    sheet.getAnimations().forEach(a=>a.cancel())
-   stage.replaceChildren(sheet)
+   stage.replaceChildren(sheet);ink.mount(sheet,inkKey(n))
    fit()
    if(old&&old!==sheet&&!reduced){
     stage.prepend(old)
@@ -131,7 +132,7 @@ function bookView(title){
  button($('#fitBook'),()=>{fit();controls()})
  button($('#bigger'),()=>{changeZoom(zoom+.5);controls()})
  button($('#smaller'),()=>{changeZoom(zoom-.5);controls()})
- on($('.bookTop button'),'click',()=>modal.close())
+ on($('.bookTop [aria-label=Close]'),'click',()=>modal.close())
  on(modal,'keydown',e=>{
   if(e.target===input)return
   if(e.key==='Tab')controls()
@@ -142,12 +143,17 @@ function bookView(title){
  const distance=()=>{const [a,b]=points.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
  on(stage,'pointerdown',e=>{
   if(!page||e.button!==0)return
+  if(e.pointerType==='pen'){
+   if(!points.size)ink.start(e)
+   return
+  }
+  if(ink.drawing&&!points.size)return
   stage.setPointerCapture(e.pointerId)
   const point={x:e.clientX,y:e.clientY}
   points.set(e.pointerId,point)
-  if(points.size===1){ignore=false;drag={...point,left:x,top:y}}
+  if(points.size===1){ignore=ink.start(e)||ink.active;drag={...point,left:x,top:y}}
   else if(points.size===2){
-   ignore=true
+   ink.cancel();ignore=true
    const [a,b]=points.values()
    pinch={length:distance(),scale:zoom,dx:(a.x+b.x-stage.clientWidth)/2-x,dy:(a.y+b.y-stage.clientHeight)/2-y}
   }
