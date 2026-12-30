@@ -1,13 +1,11 @@
-# Cadence 1.10.0
+# Cadence 1.13 · Access
 
-Use Repertoire library and unlock with the existing owner key. Select several PDFs and check the suggested names before sending. A batch shares the instrument, level, period, style, part and visibility. Files transfer sequentially while this page is open. A failed transfer can be retried without resending successes. Refresh before retrying if the server response was lost.
+The Worker runs before static assets. Keep run_worker_first enabled. Keep the BOOKS bucket private with no public URL. The existing BOOKS_KEY must be a high-entropy secret of at least 32 characters. To regain owner access after losing the key, replace the Worker secret and redeploy. Never put it in GitHub.
 
-Use Manage score to edit, replace, change access or permanently delete the cloud PDF. Download your local takes first. Changing visibility cannot recall copies previously downloaded or cached. The Worker uses the access metadata on each R2 score, falling back to the original prefix for legacy uploads. Keep this access check in any future deployment. Rolling back to a prefix-only reader could expose a formerly public score.
+Open /admin with the upload key. After checking the name and eight-character reference with the requester through a trusted channel, approve the request. The email is a contact label only. A lost code requires a new registration and disabling the previous account. A new account has separate device-local progress. Declined accounts can be restored. Suspending an account removes its active sessions.
 
-## Future registration
+The student saves a generated code once and signs in with it after approval. Two concurrent browser sessions are allowed per account. Tabs in one profile share the cookie. Student sessions expire seven days after login, owner sessions after eight hours. Use Sign out to release a slot immediately. The admin can release sessions in Approved. If both owner slots are taken the owner can replace the oldest at login.
 
-The SQL migration is staged only. No D1 binding is required for this release. The site remains open and private scores still use the owner key.
+Accounts and session digests are stored in the existing private R2 bucket under access/v1/. Request limits use limits/v1/. Neither appears in the PDF catalog. No D1 migration is required. The SQL foundation from 1.10 is unused. Do not roll back to a public Worker without protecting the site first. Previous downloads and cached copies cannot be recalled. Shared books and scores are readable by approved members. Private scores still require owner access and the upload key.
 
-Before enabling login, bind a dedicated D1 database, apply the migration, connect an identity provider and add admin approval, deactivation and revocation. Require approved users and a current session on protected routes, including PDF byte ranges. Check score permissions before listing or serving a file. Preserve owner access until the new controls are verified.
-
-Share one secure cookie across tabs of the same browser profile. Issue random session tokens and keep only their hashes in D1. Reuse the current profile slot. Atomically claim a free or expired slot for a new profile, rejecting a third active profile. Refresh last_seen and expiry on activity. Let users and administrators revoke browser sessions. Verify expiry, concurrent sign-ins and cross-account isolation before enabling access controls. Browser slots do not identify physical devices.
+Practice records, annotations and recordings remain in browser storage. Account-specific names prevent accidental mixing, but are not encryption. Use separate device profiles for shared computers. The owner retains the original local storage names.

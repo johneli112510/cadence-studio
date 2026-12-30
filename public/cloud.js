@@ -22,16 +22,16 @@ function refreshBooks(){
 }
 function cloudPanel(){
  if(location.protocol==='file:')return ''
- return `<section class=panel id=cloud><small>Public library</small><div class=row><h3>Read books</h3><button onclick="refreshBooks()">Refresh</button></div>
+ return `<section class=panel id=cloud><small>Member library</small><div class=row><h3>Read books</h3><button onclick="refreshBooks()">Refresh</button></div>
  <div id=publicBooks>${publicBooks()}</div>
- ${libraryKey?`<div class="row wrap"><p>All uploads are public.</p><button class=outline onclick="lockBooks()">End admin session</button></div>
+ ${libraryKey?`<div class="row wrap"><p>All book uploads are visible to approved members.</p><button class=outline onclick="lockBooks()">End admin session</button></div>
   <details style="margin-bottom:20px"><summary><b>Import the nine course PDFs</b></summary><p>Choose original filenames. Existing references are skipped.</p><form onsubmit="importSet(event)"><input type=file id=setFiles multiple required accept=".pdf" style="max-width:100%"><button class=primary>Import selected</button></form><ul style="overflow-wrap:anywhere" id=setLog></ul><button class=outline onclick="render()">Refresh list</button></details>
  <form onsubmit="uploadBook(event)">
  <label>Lesson reference<select id=slot style="display:block;max-width:100%">${titles.map((t,i)=>`<option value="${i}">${hasBook(i)?'✓ ':''}${t}</option>`).join('')}<option value=new>Additional book · reading only</option></select></label>
  <input id=pdfFile type=file accept=".pdf,application/pdf" required style="max-width:100%" aria-label="PDF book">
  <button class=primary>Upload PDF</button></form><p class=muted>Up to 90 MiB per PDF. Use the same edition for the lesson page numbers.</p>
 `:
- `<details style="margin-top:20px"><summary>Manage uploads</summary><p>Only the owner needs a key. Anyone can read and download uploaded PDFs.</p>
+ `<details ${owner?"":"hidden"} style="margin-top:20px"><summary>Manage uploads</summary><p>Only the owner needs a key. Approved members can read and download uploaded PDFs.</p>
  <form onsubmit="unlockBooks(event)"><input id=libraryKey type=password required placeholder="Upload key" aria-label="Upload key" autocomplete=off style="max-width:100%"><button class=primary>Unlock uploads</button></form></details>`}
  <div role=status id=cloudMessage></div></section>`
 }

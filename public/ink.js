@@ -2,7 +2,7 @@
 let inkDB
 function inkStore(key,rows){
  if(!inkDB)inkDB=new Promise((resolve,reject)=>{
-  const req=indexedDB.open('cadence-page-marks',1)
+  const req=indexedDB.open(storageName('cadence-page-marks'),1)
   req.onupgradeneeded=()=>req.result.createObjectStore('pages')
   req.onerror=()=>reject(req.error)
   req.onsuccess=()=>resolve(req.result)

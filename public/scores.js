@@ -33,11 +33,11 @@ function scorePage(v){
  return `<div class="lesson scores"><small>Cadence · Score studio</small><h1>Repertoire library</h1>
  <section class=panel><input type=search id=sq placeholder="Search by title or composer" aria-label="Search by title or composer" oninput="drawScores()">
  <details style="margin-top:14px"><summary>Recommended pieces</summary>${recommendations(c,l)}</details></section>
- <section class=panel>${libraryKey?`<button onclick="lockBooks()">End owner session</button>
+ <section class=panel ${owner?"":"hidden"}>${libraryKey?`<button onclick="lockBooks()">End owner session</button>
  <details open><summary>Upload scores</summary><form id=scoreUpload onsubmit="uploadScore(event)">
  <label>PDFs · 90 MiB each<input multiple onchange="prepareBatch(this)" required type=file id=scoreFile accept="application/pdf,.pdf"></label>
  <p class=muted>Use Composer – Title.pdf for automatic suggestions. Shared settings apply to all pending scores.</p> <div class=filters>${selectScore('uc','Instrument',names,Math.max(c,0),false)}${selectScore('ul','Level',levels,Math.max(l,0),false)}${selectScore('up','Period',periods,0,false)}${selectScore('ug','Style',styles,0,false)}${selectScore('uv','Voice part',parts,0,false)}</div>
- <label><input type=checkbox id=publishScore> Publish for anyone to read and download. I have permission to share this PDF.</label>
+ <label><input type=checkbox id=publishScore> Share with approved members to read and download. I have permission to share this PDF.</label>
  <p>Private unless checked. Keep this page open until finished.</p><div id=batch></div><button class=primary id=sendBatch>Upload scores</button></form></details>`:
  `<details><summary>Upload or view private scores</summary><form onsubmit="unlockBooks(event)"><label>Owner upload key<input type=password required id=libraryKey autocomplete=off></label><button class=primary>Unlock</button></form></details>`}
  <div id=cloudMessage role=status></div></section>
@@ -85,7 +85,7 @@ function drawScores(){
   if(!String(b.title+' '+b.composer).toLowerCase().includes(q))return
   count++
   if($('#piece'+i)){$('#piece'+i).hidden=false;return}
-  list.insertAdjacentHTML('beforeend',`<section class=panel id=piece${i}><small>${b.private?'Owner only':'Public'} · ${names[b.course]} · ${levels[b.level]}</small><h2>${safeName(b.title)}</h2>
+  list.insertAdjacentHTML('beforeend',`<section class=panel id=piece${i}><small>${b.private?'Owner only':'Members'} · ${names[b.course]} · ${levels[b.level]}</small><h2>${safeName(b.title)}</h2>
   <p>${safeName(b.composer)} · ${periods[b.period]||''} · ${styles[b.style]||''} ${b.course===3?parts[b.part]||'':''}</p>
   ${recordFor(4*b.course+b.level).scoreId===b.id?'<p>✓ Assigned to semester</p>':''}
   <button class=primary onclick="openScore(${i})">Read score</button><button onclick="assignPiece(${4*b.course+b.level},${i})">Assign to semester</button>
@@ -115,7 +115,7 @@ function assignPiece(n,i,v=0){
 }
 function clipStore(id,blob){
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open('cadence-recordings',1)
+  const req=indexedDB.open(storageName('cadence-recordings'),1)
   req.onupgradeneeded=()=>req.result.createObjectStore('takes')
   req.onerror=()=>reject(req.error)
   req.onsuccess=()=>{

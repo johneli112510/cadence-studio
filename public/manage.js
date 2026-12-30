@@ -64,7 +64,7 @@ async function uploadScore(e){
  if(busy)return
  const form=e.target,priv=!$('#publishScore').checked,epoch=scoreEpoch
  const pending=batch.filter(row=>!row.done)
- if(!pending.length||(!priv&&!confirm('Publish '+pending.length+' PDFs for anyone to download?')))return
+ if(!pending.length||(!priv&&!confirm('Publish '+pending.length+' PDFs for approved members to download?')))return
  busy=true
  const controls=Array.from(form.querySelectorAll('input,select,button')).filter(x=>!x.disabled)
  controls.forEach(x=>x.disabled=true)
@@ -104,7 +104,7 @@ function fillEditor(el,i){
  <label>Title<input required name=workTitle maxlength=100></label><label>Composer<input name=composer maxlength=80></label>
  <div class=filters>${[names,levels,periods,styles,parts].map((v,k)=>selectScore(prefix+'clpgv'[k],['Instrument','Level','Period','Style','Voice part'][k],v,b[metaFields[k]],false)).join('')}</div>
  <label>Replace PDF (optional)<input type=file name=replacement accept=".pdf,application/pdf"></label>
- <label><input type=checkbox name=publish ${b.private?'':'checked'}> Public · I have permission to share</label>
+ <label><input type=checkbox name=publish ${b.private?'':'checked'}> Members · I have permission to share</label>
  <button class=primary>Save changes</button> <button type=button onclick="manageScore(this.form,${i},true)">Delete score</button><p role=status></p></form>`
  const f=box.querySelector('form')
  f.elements.workTitle.value=b.title;f.elements.composer.value=b.composer||''
@@ -115,7 +115,7 @@ async function manageScore(f,i,remove=false){
  if(busy){status.textContent='Wait for the current transfer.';return}
  if(remove&&!confirm('Permanently delete “'+b.title+'” from R2? This cannot be undone.'))return
  if(file&&!confirm('Replace the original PDF? Keep a backup first.'))return
- if(!remove&&!priv&&(b.private||file)&&!confirm('Publish this PDF for anyone to download?'))return
+ if(!remove&&!priv&&(b.private||file)&&!confirm('Publish this PDF for approved members to download?'))return
  busy=true;status.textContent='Saving…'
  try{
   const meta=remove?null:metadata('edit'+i,f.elements.workTitle.value,f.elements.composer.value)
@@ -124,7 +124,7 @@ async function manageScore(f,i,remove=false){
   await transfer(b.id,priv,meta,file,b)
   if(epoch!==scoreEpoch)return
   releasePDF();await loadScores()
-  if(epoch===scoreEpoch)message(remove?'Score deleted.':priv?'Private score saved.':'Public score saved.')
+  if(epoch===scoreEpoch)message(remove?'Score deleted.':priv?'Private score saved.':'Member score saved.')
  }catch(err){status.textContent=err.message}
  finally{if(epoch===scoreEpoch)busy=false}
 }
