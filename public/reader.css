@@ -37,3 +37,10 @@ dialog.bookView{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100v
 .bookView .inkStatus{top:calc(53px + env(safe-area-inset-top));background:#163b32;color:white;border-radius:6px}
 @media(max-width:530px){.bookView .inkTools{left:4px;transform:none;width:calc(100% - 65px);gap:0}.inkTools button{padding:11px 1vw;font-size:clamp(10px,3vw,14px)}}
 .bookStage .inkPaper>:first-child{height:100%}
+.pageMarks{display:flex;align-items:center;gap:3px}
+.pageMarks select{padding:8px 3px;color:inherit;max-width:78px}
+.pageMarks button[aria-pressed=true]{color:#bd7913}
+.bookTop .pageMarks button[aria-pressed=true]{color:#ffda75}
+.bookTop .pageMarks select{background:#284a42;color:white}
+.bookTop .pageMarks select[hidden],.inking .bookTop .pageMarks{display:none}
+.bookTop .inkToggle{flex-shrink:0}

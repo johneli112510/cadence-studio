@@ -79,7 +79,7 @@ function takeHistory(id){
  const rows=state.reviews?.[id]||[]
  if(!rows.length)return ''
  const latest=rows.at(-1)
- return `<p><b>Next practice</b> · ${latest.plan}</p><button type=button onclick="phase(${latest.step});document.querySelector('.steps').scrollIntoView()">Return to ${phases[latest.step]} ↑</button><details><summary>Recent takes (${rows.length})</summary>${rows.slice().reverse().map(r=>`<p>${r.date} · ${r.bpm} BPM<br>${r.scores.map((v,i)=>['Tone','Pulse',id>=30?'Balance':'Pitch','Line'][i]+' — '+studioData.rubricLevels[v]).join(' · ')}</p>`).join('')}</details>`
+ return `<p><b>Next practice</b> · ${safeName(latest.plan)}</p><button type=button onclick="phase(${latest.step});document.querySelector('.steps').scrollIntoView()">Return to ${phases[latest.step]} ↑</button><details><summary>Recent takes (${rows.length})</summary>${rows.slice().reverse().map(r=>`<p>${safeName(r.date)} · ${r.bpm} BPM<br>${r.scores.map((v,i)=>['Tone','Pulse',id>=30?'Balance':'Pitch','Line'][i]+' — '+studioData.rubricLevels[v]).join(' · ')}</p>`).join('')}</details>`
 }
 function scoreTake(form,id){
  const scores=studioData.rubricDimensions.map(x=>+form.elements[x.key].value)

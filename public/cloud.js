@@ -4,7 +4,7 @@ let catalogError='',pendingCatalog=null,loaded=false
 function publicBooks(){
  if(!loaded)return catalogError?'Books could not load. <button class=outline onclick="refreshBooks()">Retry</button>':'Loading books…'
  if(!catalog.length)return 'No books have been uploaded yet.'
- return catalog.map(b=>`<button class=ref onclick="openPDF('${b.id}',1)"><div>${titles[b.id]||safeName(b.name)}<br><small>${(b.size/1048576).toFixed(1)} MiB · Read PDF</small></div>›</button>`).join('')
+ return catalog.map(b=>`<button class=ref onclick="openPDF('${b.id}',0)"><div>${titles[b.id]||safeName(b.name)}<br><small>${(b.size/1048576).toFixed(1)} MiB · Read PDF</small></div>›</button>`).join('')
 }
 function refreshBooks(){
  if(pendingCatalog)return pendingCatalog
@@ -107,8 +107,10 @@ async function openPDF(id,page,score=null){
  const display=score?score.title:titles[id]||hasBook(id).name
  closePDF();clearTimeout(idleRelease)
  const epoch=viewerEpoch
+ const docKey=documentKey(score||hasBook(id),!!score)
+ page=page||readingPosition(score||hasBook(id),!!score)
  const inkKey=n=>[score?'score':'book',id,(score||hasBook(id)).etag,n].join(':')
- const mobile=useBookView()?bookView(display,inkKey):null
+ const mobile=useBookView()?bookView(display,inkKey,docKey):null
  if(!mobile){
  modal.className='reader'
  modal.innerHTML=`<div class=row><b>${safeName(display)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
@@ -129,6 +131,7 @@ async function openPDF(id,page,score=null){
   ready=true
   if(mobile)return await mobilePDF(mobile,doc,page)
   const canvas=$('.paper canvas'),input=$('#pageNo'),label=$('#loading')
+  const remember=bookmarkTools(docKey,false)
   const wrap=inkWrap(canvas),tools=inkTools($('.paper'),false)
   wrap.style.width='100%'
   $('#pageCount').textContent='/ '+doc.numPages;input.max=doc.numPages
@@ -145,7 +148,7 @@ async function openPDF(id,page,score=null){
     activeRender=p.render({canvasContext:canvas.getContext('2d'),viewport});await activeRender.promise
     if(epoch!==viewerEpoch)return
     activeRender=null
-    wrap.width=canvas.width;wrap.height=canvas.height;tools.mount(wrap,inkKey(page));wrap.style.visibility='visible';wrap.parentElement.scrollTo(0,0);label.textContent=''
+    wrap.width=canvas.width;wrap.height=canvas.height;tools.mount(wrap,inkKey(page));remember(page);wrap.style.visibility='visible';wrap.parentElement.scrollTo(0,0);label.textContent=''
    }catch{label.textContent='Page unavailable. Reopen the PDF or check the connection.'}
    finally{busy=false;input.value=page}
   }

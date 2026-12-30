@@ -46,7 +46,7 @@ function academy(n){
  <section class=panel>${c===5?'<h2>Pulse check</h2><p>Listen to four clicks, then tap eight steady beats at the same tempo.</p><button onclick="pulseTest()">Start count-in</button><button id=tapper disabled>Tap beat</button><p id=pulse></p>':pitchPanel(c)}</section>
  <form class=panel id=jury onsubmit="event.preventDefault();juryResult(${n},this)"><small>Week 12 · Semester jury</small><h2>Perform in one take</h2><p>${studioData.faculty[c].juryPrompt}</p><p>Perform your selected repertoire. Ask a listener to rate it or assess yourself. Pass with a named selection, 80% reading and at least Secure in every category.</p>
  ${['Sound & ease','Pulse & recovery',c===5?'Limb balance':'Pitch or voicing','Expression & continuity'].map((x,j)=>`<label>${x} <select name="j${j}" required><option value="">Rate</option>${studioData.rubricLevels.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>`).join('')}
- <button class=primary>Save jury</button><p id=verdict role=status>${r.result||''}</p><div id=advance>${advanceLink(n)}</div></form><p>Saved in this browser · Independent study program</p></div>`
+ <button class=primary>Save jury</button><p id=verdict role=status>${safeName(r.result||'')}</p><div id=advance>${advanceLink(n)}</div></form><p>Sync status in Progress · Independent study program</p></div>`
 }
 function advanceLink(n){return recordFor(n).passed?`<button type=button onclick="go('${n%4===3?'progress':'academy/'+(n+1)}')">✓ Passed · ${n%4===3?'View record':'Next semester'} →</button>`:''}
 function juryResult(n,f){
@@ -56,6 +56,7 @@ function juryResult(n,f){
  if(!(r.best>=80))issues.push('Repeat the reading exam.')
  scores.forEach((v,i)=>{if(!v)issues.push('Revisit '+f.querySelectorAll('label')[i].firstChild.textContent.trim()+'.')})
  const result=new Date().toLocaleDateString('en-GB')+' · '+scores.map(x=>studioData.rubricLevels[x]).join(' / ')+' · '+(issues.join(' ')||'Semester passed.')
+ logActivity(names[n>>2]+' · '+levels[n%4]+' · Jury · '+result)
  storeTerm(n,{result,passed:!!r.passed||!issues.length})
  $('#verdict').textContent=result;$('#advance').innerHTML=advanceLink(n)
 }
@@ -94,6 +95,7 @@ function examButtons(){
  }
  const misses=notes.flatMap((x,i)=>x===answers[i]?[]:[(i+1)+' → '+x])
  const score=Math.round(100*(1-misses.length/notes.length)),best=Math.max(recordFor(n).best||0,score)
+ logActivity(names[n>>2]+' · '+levels[n%4]+' · Sight-reading '+score+'%')
  storeTerm(n,{best})
  $('#best').textContent='Best score · '+best+'% · Pass at 80%'
  $('#answerBox').textContent=score+'% · '+(misses.length?'Corrections by note number · '+misses.join(', '):'All correct')

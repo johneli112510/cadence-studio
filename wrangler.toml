@@ -11,3 +11,7 @@ run_worker_first = true
 binding = "BOOKS"
 bucket_name = "cadence-books"
 
+
+[[d1_databases]]
+binding = "WORKSPACE"
+database_name = "cadence-student-workspace"

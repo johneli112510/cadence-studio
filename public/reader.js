@@ -4,7 +4,7 @@ function useBookView(){
    (navigator.maxTouchPoints>1 && (/iPad|iPhone|Android/.test(navigator.userAgent)||navigator.platform==='MacIntel'))
 }
 let disposeBook=()=>{}
-function bookView(title,inkKey){
+function bookView(title,inkKey,docKey){
  disposeBook()
  const life=new AbortController(), signal=life.signal
  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal})
@@ -33,6 +33,7 @@ function bookView(title,inkKey){
  }
  let page=0,total=0,wanted=0,source,describe,visible=null,renderSeq=0
  let hideTimer,warmTimer,zoom=1,x=0,y=0,drag=null,pinch=null,ignore=false
+ const remember=docKey?bookmarkTools(docKey,true):()=>{}
  const ink=inkTools(stage,true,()=>controls())
  const points=new Map(),sheets=new Map()
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -87,7 +88,7 @@ function bookView(title,inkKey){
    const direction=Math.sign(n-page),old=visible
    page=n;visible=sheet;name.textContent=describe?describe(n):title
    sheet.getAnimations().forEach(a=>a.cancel())
-   stage.replaceChildren(sheet);ink.mount(sheet,inkKey(n))
+   stage.replaceChildren(sheet);ink.mount(sheet,inkKey(n));remember(n)
    fit()
    if(old&&old!==sheet&&!reduced){
     stage.prepend(old)

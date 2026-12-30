@@ -41,7 +41,7 @@ function scorePage(v){
  <p>Private unless checked. Keep this page open until finished.</p><div id=batch></div><button class=primary id=sendBatch>Upload scores</button></form></details>`:
  `<details><summary>Upload or view private scores</summary><form onsubmit="unlockBooks(event)"><label>Owner upload key<input type=password required id=libraryKey autocomplete=off></label><button class=primary>Unlock</button></form></details>`}
  <div id=cloudMessage role=status></div></section>
- <button id=stopRecording hidden class=primary style="position:fixed;bottom:16px;left:16px;z-index:5" onclick="finishTake()">Stop recording</button><h2>My scores</h2><p>Practice notes, semester choices and recordings stay in this browser. Use a trusted device. Clearing site data removes them.</p>
+ <button id=stopRecording hidden class=primary style="position:fixed;bottom:16px;left:16px;z-index:5" onclick="finishTake()">Stop recording</button><h2>My scores</h2><p>Practice notes and assignments sync to your account. Recordings stay on this device.</p>
  <div role=status id=scoreInfo></div><div id=scoreList></div></div>`
 }
 function recommendations(c,l){
@@ -88,7 +88,7 @@ function drawScores(){
   list.insertAdjacentHTML('beforeend',`<section class=panel id=piece${i}><small>${b.private?'Owner only':'Members'} · ${names[b.course]} · ${levels[b.level]}</small><h2>${safeName(b.title)}</h2>
   <p>${safeName(b.composer)} · ${periods[b.period]||''} · ${styles[b.style]||''} ${b.course===3?parts[b.part]||'':''}</p>
   ${recordFor(4*b.course+b.level).scoreId===b.id?'<p>✓ Assigned to semester</p>':''}
-  <button class=primary onclick="openScore(${i})">Read score</button><button onclick="assignPiece(${4*b.course+b.level},${i})">Assign to semester</button>
+  <button class=primary onclick="openScore(${i})">Read score</button>${readingPosition(b,true)>1&&r.page?`<button onclick="openPDF(scores[${i}].id,0,scores[${i}])">Resume p. ${readingPosition(b,true)}</button>`:''}<button onclick="assignPiece(${4*b.course+b.level},${i})">Assign to semester</button>
   <div class=filters><label>Start page<input data-field=page type=number min=1 max="${Number(b.pages)}"></label><label>End page<input data-field=end type=number min=1 max="${Number(b.pages)}"></label><label>Measures<input data-field=bars placeholder="12–24"></label><label>Target BPM<input data-field=bpm type=number min=40 max=200></label></div>
   <button onclick="setPracticeTempo(Math.min(200,Math.max(40,+practice(${i}).bpm||60)))">Start metronome</button>
   <label>Status<select onchange="editScore(${i},'stage',+this.value);drawScores()">${stages.map((x,j)=>`<option value="${j}" ${r.stage===j?'selected':''}>${x}</option>`).join('')}</select></label>
@@ -106,7 +106,7 @@ function drawScores(){
  $('#emptyScores').hidden=!!count
 }
 function openScore(i){
- const b=scores[i];openPDF(b.id,Math.min(b.pages,Math.max(1,Math.floor(+practice(i).page)||1)),b)
+ const b=scores[i];openPDF(b.id,Math.min(b.pages,Math.max(1,Math.floor(+practice(i).page)||readingPosition(b,true))),b)
 }
 function assignPiece(n,i,v=0){
  const title=i<0?(voicePicks[v]||picks[n>>2])[n%4]:scores[i].title

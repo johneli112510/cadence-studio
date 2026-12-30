@@ -1,3 +1,4 @@
+import {workspace} from './workspace.js'
 import {portal} from './portal.js'
 const prefix='access/v1/',encoder=new TextEncoder()
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'}
@@ -154,6 +155,7 @@ export async function access(r,env,serve){
    if(path.startsWith('/api/')||(!who&&!['/','/index.html','/login','/admin','/admin/'].includes(path)))return error('Sign in required.',401)
    return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login'),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
   }
+  if(path==='/api/workspace')return await workspace(r,env,who.id)
   if(path.startsWith('/api/')&&who.id!=='owner'&&(r.method!=='GET'||path==='/api/private-scores'||r.headers.has('Authorization')||url.searchParams.has('manage')))return error('Owner only.',403)
   const res=await serve()
   const h=new Headers(res.headers)

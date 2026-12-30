@@ -9,7 +9,7 @@ function inkStore(key,rows){
  })
  return inkDB.then(db=>new Promise((resolve,reject)=>{
   const tx=db.transaction('pages',rows?'readwrite':'readonly'),store=tx.objectStore('pages')
-  const request=rows?store.put(rows,key):store.get(key)
+  const request=key===null?store.getAllKeys():rows?store.put(rows,key):store.get(key)
   tx.oncomplete=()=>resolve(request.result)
   tx.onabort=()=>reject(tx.error)
  }))
@@ -65,7 +65,7 @@ function inkTools(surface,mobile,reveal=()=>{}){
  function persist(){
   const id=++saveNo
   buttons();note.textContent='Saving…'
-  inkStore(key,rows.slice()).then(()=>{if(id===saveNo)note.textContent='Saved in this browser'}).catch(()=>{if(id===saveNo)note.textContent='Not saved · Check browser storage'})
+  const changedKey=key;inkStore(key,rows.slice()).then(()=>{workspaceSync.mark(changedKey);if(id===saveNo)note.textContent='Saved locally'}).catch(()=>{if(id===saveNo)note.textContent='Not saved · Check browser storage'})
  }
  bar.onclick=e=>{
   const t=e.target.dataset.ink
@@ -90,7 +90,7 @@ function inkTools(surface,mobile,reveal=()=>{}){
   try{
    const data=await inkStore(key)
    if(rev!==revision)return
-   rows=data||[];redraw();ready=true;buttons();note.textContent='Saved in this browser'
+   rows=data||[];redraw();ready=true;buttons();note.textContent='Saved locally'
   }catch{if(rev===revision)note.textContent='Marks unavailable · Check browser storage'}
  }
  function point(e){
