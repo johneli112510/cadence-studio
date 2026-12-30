@@ -1,4 +1,4 @@
-# Cadence 1.4.0
+# Cadence 1.4.1
 
 Six courses with six guided exercises each. Choose any lesson. Play individual synthesized reference pitches or hear a sequence. The metronome tempo also controls example playback. Leave the page open for the timer. Completion dates, journal entries and tempo are stored in localStorage per browser and origin. The optional private library stores PDFs in R2. Progress remains device-local. Clearing browser data removes progress.
 
@@ -7,7 +7,7 @@ Six courses with six guided exercises each. Choose any lesson. Play individual s
 Use this full project for an initial deploy. Keep all books, personal HTML files and keys out of the repository.
 
 1. Open https://dash.cloudflare.com/ and select your account. Enable R2 if needed and review any billing terms. Under R2 Object Storage create a Standard bucket named `cadence-books`. Keep public access off, with no custom bucket domain or CORS rule. Alternatively use the included setup-r2.ps1 on Windows with Node.js LTS and sign into the correct account to create the bucket. Use one method only.
-2. Deploy the GitHub project as described below. The root wrangler.toml maps the production Pages binding `BOOKS` to this bucket. Preview builds intentionally have no bucket.
+2. Deploy the GitHub project as described below. The root wrangler.toml maps the Worker binding `BOOKS` to this bucket.
 3. In Workers & Pages → cadence-studio → Settings → Variables and Secrets, choose Production. Add an encrypted secret named `BOOKS_KEY`. Generate a new random 48-character alphanumeric password in your password manager and save it there. This is a dedicated library key. Never enter a Cloudflare API token. Redeploy production after saving the secret.
 4. Visit the production HTTPS address and choose Books → Cloud books. Enter the library key. For bulk setup, open Import the eight course PDFs, select all eight originals, choose Import selected and then Refresh list. Names and page counts are matched locally, existing references are skipped. For individual uploads select the matching reference, choose the original PDF and select Upload PDF. Repeat for each reference. Extra books can be opened separately. Keep your own backup before confirming a replacement.
 5. On your other devices open the same address and unlock Books with the same key. Lesson references open the cloud PDF at the correct PDF page. Unavailable cloud references fall back to imported local pages. Lock the library when done. Refreshing also clears the in-memory key. Local offline copies are separate and remain available until removed.
@@ -25,15 +25,15 @@ This is a single-owner library. Anyone with the key can read and replace books. 
 | Guitar Scales | cadence/v1/6.pdf | Guitar 2 |
 | Voice Lessons Handbook | cadence/v1/7.pdf | Singing 1–6 |
 
-## GitHub and Cloudflare Pages
+## GitHub and Cloudflare Workers
 
-1. Extract the ZIP. Open https://github.com/new and create a private repo named cadence-studio with no starter files.
-2. Select uploading an existing file. Commit the complete extracted repository, including functions/, public/, wrangler.toml and README.md. Use GitHub Desktop on Windows for the bundled PDF.js assets, which exceed the browser’s 100-file upload batch. Commit to main. Verify public/index.html is visible along with all three WebP assets inside public.
-3. Open https://dash.cloudflare.com/ and select Workers & Pages. Create an application, choose Pages and import an existing Git repository. Authorize GitHub access for cadence-studio and select it.
-4. Use production branch main, framework None, build command exit 0, output directory public. Keep the root at repository level. No environment variables are required.
-5. Save and deploy. Open the assigned pages.dev URL and check each course. Treat this address as public unless you configure access controls. Further commits to main redeploy automatically.
+Cadence uses Workers with Static Assets. Keep the existing cadence-studio Worker connected to the main branch. Use the repository root, leave the build command empty and set the deploy command to `npx wrangler deploy`. No Pages project is needed.
 
-Reference https://developers.cloudflare.com/pages/framework-guides/deploy-anything/
+The Worker serves the public directory. Requests for /api/books use the authenticated library handler. The cadence-books R2 bucket must exist in the same account. Keep BOOKS_KEY in Worker secrets and out of the source and build settings. Without this secret the cloud API returns 503 and the lessons still work.
+
+Verify with `npx wrangler deploy --dry-run` and check the production build after pushing. Visit the deployed address, open Books, then unlock and test a lesson link. The bucket stays private.
+
+Reference https://developers.cloudflare.com/workers/static-assets/binding/
 
 ## Testing
 
@@ -59,6 +59,6 @@ Check the reader by opening Piano lesson 1, choosing PDF page 18 and zooming in.
 
 ## R2 verification
 
-For local development, use a temporary test key in .dev.vars as BOOKS_KEY and run npx wrangler@4 pages dev --r2 BOOKS. Local storage is separate from production. Test an incorrect key, a valid upload, a second session, navigation to Piano 1 PDF page 18, Lock, and an unauthenticated GET to /api/books (expected 401 when configured). A 503 indicates a missing binding or secret. If the API returns HTML, verify the functions directory and project root.
+For local development, use a temporary test key in .dev.vars as BOOKS_KEY and run npx wrangler@4 dev --local. Local storage is separate from production. Test an incorrect key, a valid upload, a second session, navigation to Piano 1 PDF page 18, Lock, and an unauthenticated GET to /api/books (expected 401 when configured). A 503 indicates a missing binding or secret. If the API returns HTML, verify the functions directory and project root.
 
-PDF rendering uses Mozilla PDF.js 5.4.624 under public/pdfjs with the included licenses. The R2 logic uses Cloudflare Pages Functions. No D1 database is needed.
+PDF rendering uses Mozilla PDF.js 5.4.624 under public/pdfjs with the included licenses. The R2 logic uses the Worker entry point and functions/api/books.js. No D1 database is needed.

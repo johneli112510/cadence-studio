@@ -19,7 +19,7 @@ function message(s){if($('#cloudMessage'))$('#cloudMessage').textContent=s}
 async function booksAPI(key,url='',options={}){
  const response=await fetch('/api/books'+url,{...options,redirect:'error',cache:'no-store',headers:{...options.headers,Authorization:'Bearer '+key}})
  const result=await response.json().catch(()=>null)
- if(!response.ok||!result)throw Error(result?.error||'Cloud library unavailable. Check the Pages deployment and R2 setup.')
+ if(!response.ok||!result)throw Error(result?.error||'Cloud library unavailable. Check the Worker deployment and R2 setup.')
  return result
 }
 async function unlockBooks(e){
