@@ -9,7 +9,8 @@
 @media(max-width:520px){nav button{padding:9px 8px;font-size:13px}.reader button{padding:11px}.reader b{font-size:14px}}
 </style>
 <header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div class=avatar>♫</div></div></header><main></main><dialog></dialog>
-<link rel="stylesheet" href="reader.css?v=160"><script src="reader.js?v=160"></script><script src="cloud.js?v=160"></script><script>
+<style>.conservatory{border-top:4px solid #b79052}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px}.steps button{text-align:left;background:#eeeae1;color:#214638;padding:12px 8px}.steps [aria-pressed=true]{background:#164c40;color:white}.conservatory details,#review details{margin:16px 0;border-top:1px solid #ddd;padding-top:14px}.conservatory button,#review button{margin:3px 0}.conservatory summary,#review summary{cursor:pointer;font-weight:600}#review label{display:block;margin:16px 0}#review select{width:100%;margin-top:6px}#review input{width:86px}.steps,#review{scroll-margin-top:90px}</style>
+<link rel="stylesheet" href="reader.css?v=160"><script src="reader.js?v=160"></script><script src="curriculum.js?v=170"></script><script src="studio.js?v=170"></script><script src="cloud.js?v=160"></script><script>
 const names=['Piano','Violin','Guitar','Singing']
 const courses=[
 `Find your five notes|C4 D4 E4 F4 G4 F4 E4 D4 C4|Find the pair of black keys near the center. The white key just left of the pair is middle C. Rest your right thumb there and one finger on each next white key.|Play the pattern with fingers 1 2 3 4 5 4 3 2 1. Count one click per note at 60 BPM. Keep your wrist level.|Repeat three times with the same volume on the way down.
@@ -83,7 +84,7 @@ function drums(notes){
  return `<div class=panel><h3>Play the beat</h3><p>Tap a drum to hear it. Read left to right. Each dot marks a hit, and each column lasts half a beat.</p><div class=pads>${Object.keys(kit).map(k=>`<button class=outline onclick="hit('${k}')">${kit[k]}</button>`).join('')}</div>
  <div class=beats><b>4/4</b>${['1','&','2','&','3','&','4','&'].map((s,j)=>`<b data-step="${j}">${s}</b>`).join('')}
  ${Object.keys(kit).filter(k=>notes.includes(k)).map(k=>`<b>${kit[k]}</b>`+bar.map((s,j)=>`<span data-step="${j}" class="${s.includes(k)?'strike':''}">${s.includes(k)?'●':'·'}</span>`).join('')).join('')}</div>
- <label>Tempo　<strong id=speed>${state.bpm}</strong> BPM<input type=range min=40 max=200 value="${state.bpm}" oninput="state.bpm=+this.value;$('#speed').textContent=this.value;save()"></label>
+ <label>Tempo　<strong id=speed>${state.bpm}</strong> BPM<input type=range min=40 max=200 value="${state.bpm}" oninput="state.bpm=+this.value;if($('#review'))$('#review').elements.played.value=state.bpm;$('#speed').textContent=this.value;save()"></label>
  <div class="row wrap"><button class=primary id=loop onclick="loopDrums()">Play beat</button><label><input type=checkbox id=repeat checked> Loop</label></div></div>`
 }
 function stopDrums(){
@@ -231,7 +232,7 @@ if(!embedded)localPages('get').then(data=>{if(data&&!scans){scans=data;if($('#st
 
 function render(){
 if(modal.open)modal.close()
-stop();shift=0
+stop();endDrone();resetEar();shift=0
 let [page,v]=location.hash.slice(1).split('/'),id=Number(v)||0,c=Math.floor(id/6),i=id%6,total=Object.keys(state.done).length,last=state.last,lc=Math.floor(last/6)
 if(!Number.isInteger(id)||id<0||id>=lessonCount||page==='course'&&id>=names.length){go('studio');return}
 $('nav').innerHTML=labels.map((n,j)=>`<button class="${j===(page==='books'?3:page==='progress'?2:['course','lesson','lessons'].includes(page)?1:0)?'active':''}" onclick="go('${n.toLowerCase()}')">${n}</button>`).join('')
@@ -240,15 +241,15 @@ if(page==='books')main.innerHTML=shelf()
 else if(page==='lessons')main.innerHTML='<h1>Lessons</h1><p>Choose a course and start at any lesson.</p>'+cards
 else if(page==='progress'){
 main.innerHTML=`<h1>Progress</h1><p>${total} of ${lessonCount} lessons complete · Saved in this browser</p>${cards}<h2 class=heading>Practice journal</h2><section></section>`
-let ids=seq(lessonCount).filter(k=>state.done[k]||state.notes[k])
+let ids=seq(lessonCount).filter(k=>state.done[k]||state.notes[k]||state.reviews?.[k]?.length)
 $('section').innerHTML=ids.map(k=>`<button class=item onclick="go('lesson/${k}')">${names[Math.floor(k/6)]} · ${courses[Math.floor(k/6)][k%6][0]} ${state.done[k]?'&#10003; '+state.done[k]:''}<div class=muted style="white-space:pre-wrap;overflow-wrap:anywhere" id="j${k}"></div></button>`).join('')||'<p>Complete a lesson or write a practice note to see it here.</p>'
-ids.forEach(k=>$('#j'+k).textContent=state.notes[k]||'')
+ids.forEach(k=>$('#j'+k).textContent=[state.notes[k],lastReview(k)].filter(Boolean).join('\n'))
 }
-else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 6 lessons complete</p>${listing(id)}<p class=muted>Book practice · ${[...new Set(study.slice(6*id,6*id+6).flatMap(s=>s[0].map(k=>titles[k.split("-")[0]])))].join(" / ")}</p></div>`
+else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 6 lessons complete</p>${studioIntro(id)}${listing(id)}<p class=muted>Book practice · ${[...new Set(study.slice(6*id,6*id+6).flatMap(s=>s[0].map(k=>titles[k.split("-")[0]])))].join(" / ")}</p></div>`
 else if(page==='lesson'){
 state.last=id;state.started=true;save()
 let [title,notes,a,b,d]=courses[c][i]
-main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')">← ${names[c]} lessons</button><br><small>${names[c]} / Lesson 0${i+1} of 06</small><h1>${title}</h1>${c===5?drums(notes):`<div class=panel><h3>Listen & repeat</h3><p>Tap a note or play the sequence at ${state.bpm} BPM.</p><div class=notes></div>${c===1?'<p class=muted>Below each pitch you’ll see the string and finger. 0 means open, 1 is index, 2↑ is high middle finger and 3 is ring finger.</p>':'<br>'}<button class=primary id=listen onclick="example()">▶ Play sequence</button> ${c===3?' <label>Shift <select onchange="stop();shift=+this.value;drawNotes()">'+seq(25).map(x=>`<option ${x===12?'selected':''}>${x-12}</option>`).join('')+'</select> semitones</label>':''}</div>`}${c===4?flute():''}<h2>How to practice</h2><ol><li>${a}</li><li>${b}</li></ol>${bookPanel(id)}<div class=panel><small>Self-check</small><p>${d}</p><button class=primary onclick="complete(${id})">${state.done[id]?'&#10003; Completed · Undo':'Mark complete'}</button></div>${toolkit()}<div class=panel><label>Practice notes<textarea placeholder="What will you work on next?" oninput="state.notes[${id}]=this.value;save()"></textarea></label><span class=muted>Saved automatically in this browser</span></div><div class=row><button onclick="go('course/${c}')">Course overview</button>${i<5?`<button class=primary onclick="go('lesson/${id+1}')">Next lesson →</button>`:'<button class=primary onclick="go(\'lessons\')">All courses →</button>'}</div></div>`
+main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')">← ${names[c]} lessons</button><br><small>${names[c]} / Lesson 0${i+1} of 06</small><h1>${title}</h1>${studioPlan(id)}${c===5?drums(notes):`<div class=panel><h3>Listen & repeat</h3><p>Tap a note or play the sequence at <span id="tempoText">${state.bpm}</span> BPM.</p><div class=notes></div>${c===1?'<p class=muted>Below each pitch you’ll see the string and finger. 0 means open, 1 is index, 2↑ is high middle finger and 3 is ring finger.</p>':'<br>'}<button class=primary id=listen onclick="example()">▶ Play sequence</button> ${c===3?' <label>Shift <select onchange="stop();endDrone();shift=+this.value;drawNotes()">'+seq(25).map(x=>`<option ${x===12?'selected':''}>${x-12}</option>`).join('')+'</select> semitones</label>':''}</div>`}${c===4?flute():''}<h2>How to practice</h2><ol><li>${a}</li><li>${b}</li></ol>${bookPanel(id)}${reviewPanel(id)}<div class=panel><small>Self-check</small><p>${d}</p><button class=primary onclick="complete(${id})">${state.done[id]?'&#10003; Completed · Undo':'Mark complete'}</button></div>${toolkit()}<div class=panel><label>Practice notes<textarea placeholder="What will you work on next?" oninput="state.notes[${id}]=this.value;save()"></textarea></label><span class=muted>Saved automatically in this browser</span></div><div class=row><button onclick="go('course/${c}')">Course overview</button>${i<5?`<button class=primary onclick="go('lesson/${id+1}')">Next lesson →</button>`:'<button class=primary onclick="go(\'lessons\')">All courses →</button>'}</div></div>`
 $('textarea').value=state.notes[id]||''
 if(c!==5){window.pattern=notes.split(' ');drawNotes()}
 }
@@ -274,9 +275,9 @@ function pause(){clearInterval(timer);timer=null;$('#clock').hidden=true}
 function run(){if(timer){pause()}else{audio();remaining||=300;end=Date.now()+remaining*1000;timer=setInterval(update,200);$('#clock').hidden=false}tool(2)}
 function metro(){if(tick){clearInterval(tick);tick=null;$('#met').textContent='Start';return}audio();let j=0;function hit(){tone(j++%4?84:91,.09);$('#beat').textContent=(j-1)%4+1+' / 4'}hit();tick=setInterval(hit,60000/state.bpm);$('#met').textContent='Stop'}
 function tool(j){stop();modal.innerHTML=`<div class=row><h3>${tools[j]}</h3><button aria-label="Close" onclick="modal.close()">✕</button></div><div class=center>${[
-`<div class=big id=bpm>${state.bpm} BPM</div><input aria-label=Tempo type=range min=40 max=200 value=${state.bpm} oninput="state.bpm=+this.value;$('#bpm').textContent=this.value+' BPM';save();if(tick){metro();metro()}"><p id=beat>4 beats per bar</p><button class=primary id=met onclick="metro()">Start</button>`,
+`<div class=big id=bpm>${state.bpm} BPM</div><input aria-label=Tempo type=range min=40 max=200 value=${state.bpm} oninput="state.bpm=+this.value;if($('#review'))$('#review').elements.played.value=state.bpm;$('#bpm').textContent=this.value+' BPM';save();if(tick){metro();metro()}"><p id=beat>4 beats per bar</p><button class=primary id=met onclick="metro()">Start</button>`,
 `<p>Choose a reference pitch · A4 = 440 Hz</p><select aria-label=Pitch onchange="pitch=+this.value;tone(pitch,2)">${seq(61).map(i=>`<option value=${i+36} ${i+36===pitch?'selected':''}>${nameOf(i+36)}</option>`).join('')}</select><button class=primary onclick="tone(pitch,2)">▶ Play pitch</button>`,
 `<div class=big id=time>${time()}</div>${[5,10,15,20].map(m=>`<button class=outline onclick="pause();remaining=${m*60};tool(2)">${m} min</button>`).join('')}<p>Close this window to practice while the timer runs.</p><button id=run class=primary onclick="run()">${timer?'Pause':remaining?'Start':'Restart'}</button>`][j]}</div>`;if(!modal.open)modal.showModal()}
-modal.onclose=()=>{disposeBook();closePDF();modal.className='';modal.innerHTML='';if($('#speed')){$('#speed').textContent=state.bpm;$('.lesson input[type=range]').value=state.bpm}clearInterval(tick);tick=null;if($('#listen'))$('.lesson .panel p').textContent='Tap a note or play the sequence at '+state.bpm+' BPM.';if(!timer)$('#clock').hidden=true}
+modal.onclose=()=>{disposeBook();closePDF();modal.className='';modal.innerHTML='';if($('#speed')){$('#speed').textContent=state.bpm;$('.lesson input[type=range]').value=state.bpm}clearInterval(tick);tick=null;if($('#review'))$('#review').elements.played.value=state.bpm;if($('#tempoText'))$('#tempoText').textContent=state.bpm;if(!timer)$('#clock').hidden=true}
 window.onhashchange=render;render()
 </script></html>
