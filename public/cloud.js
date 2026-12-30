@@ -25,7 +25,7 @@ function cloudPanel(){
  return `<section class=panel id=cloud><small>Public library</small><div class=row><h3>Read books</h3><button onclick="refreshBooks()">Refresh</button></div>
  <div id=publicBooks>${publicBooks()}</div>
  ${libraryKey?`<div class="row wrap"><p>All uploads are public.</p><button class=outline onclick="lockBooks()">End admin session</button></div>
-  <details style="margin-bottom:20px"><summary><b>Import the eight course PDFs</b></summary><p>Choose original filenames. Existing references are skipped.</p><form onsubmit="importSet(event)"><input type=file id=setFiles multiple required accept=".pdf" style="max-width:100%"><button class=primary>Import selected</button></form><ul style="overflow-wrap:anywhere" id=setLog></ul><button class=outline onclick="render()">Refresh list</button></details>
+  <details style="margin-bottom:20px"><summary><b>Import the nine course PDFs</b></summary><p>Choose original filenames. Existing references are skipped.</p><form onsubmit="importSet(event)"><input type=file id=setFiles multiple required accept=".pdf" style="max-width:100%"><button class=primary>Import selected</button></form><ul style="overflow-wrap:anywhere" id=setLog></ul><button class=outline onclick="render()">Refresh list</button></details>
  <form onsubmit="uploadBook(event)">
  <label>Lesson reference<select id=slot style="display:block;max-width:100%">${titles.map((t,i)=>`<option value="${i}">${hasBook(i)?'✓ ':''}${t}</option>`).join('')}<option value=new>Additional book · reading only</option></select></label>
  <input id=pdfFile type=file accept=".pdf,application/pdf" required style="max-width:100%" aria-label="PDF book">
@@ -74,6 +74,7 @@ async function uploadBook(e){
   const task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false})
   try{
    const doc=await task.promise
+   if(slot==="8"&&doc.numPages!==50)throw Error("Choose the 50-page Essential Violin edition.")
    const min=Math.max(1,...allRefs.filter(k=>k.startsWith(slot+'-')).map(k=>+k.split('-')[1]))
    if(doc.numPages<min)throw Error('This lesson reference needs at least '+min+' PDF pages. Check the edition or choose Additional book.')
   }finally{await task.destroy()}
@@ -155,7 +156,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  }
  warm();window.addEventListener('hashchange',warm)
 })
-const originalFilenames=["adult-piano-adventures-book-1-by-nancy-f-240113-020222.pdf", "drum book.pdf", "flute essential elements book 1.pdf", "key signature chart.pdf", "piano-course-for-adultlearn.pdf", "string builder violin book 1.pdf", "guitar-scales-complete-fretboard-diagrams-pdf.pdf", "voice lessons handbook.pdf"]
+const originalFilenames=["adult-piano-adventures-book-1-by-nancy-f-240113-020222.pdf", "drum book.pdf", "flute essential elements book 1.pdf", "key signature chart.pdf", "piano-course-for-adultlearn.pdf", "string builder violin book 1.pdf", "guitar-scales-complete-fretboard-diagrams-pdf.pdf", "voice lessons handbook.pdf", "essential violin.pdf"]
 async function importSet(e){
  e.preventDefault()
  const files=[...$('#setFiles').files],log=$('#setLog'),key=libraryKey
@@ -172,7 +173,7 @@ async function importSet(e){
   try{
    if(file.size>90*1048576||!(await file.slice(0,5).text()).startsWith('%PDF-'))throw Error('Invalid PDF or file too large.')
    const pdf=await pdfEngine(),task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false})
-   try{if((await task.promise).numPages!==[185,31,49,1,356,34,19,22][slot])throw Error('Page count differs. Check the edition.')}
+   try{if((await task.promise).numPages!==[185,31,49,1,356,34,19,22,50][slot])throw Error('Page count differs. Check the edition.')}
    finally{await task.destroy()}
    if(key!==libraryKey||!log.isConnected)break
    entry.textContent=titles[slot]+' — uploading…'

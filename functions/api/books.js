@@ -2,7 +2,7 @@ const base = {'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nos
 const json = (value,status=200)=>Response.json(value,{status,headers:base})
 const fail = (error,status)=>json({error},status)
 const prefix='cadence/v1/'
-const valid=id=>/^(?:[0-7]|[a-f0-9]{32})$/.test(id)
+const valid=id=>/^(?:[0-8]|[a-f0-9]{32})$/.test(id)
 
 export async function onRequest({request:r,env}) {
  const bucket=env.BOOKS, secret=env.BOOKS_KEY
