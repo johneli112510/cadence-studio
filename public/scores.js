@@ -31,10 +31,8 @@ function scorePage(v){
  const term=v!==undefined&&/^\d+$/.test(v)&&+v<24?+v:-1
  const c=term>=0?term>>2:/^c[0-5]$/.test(v)?+v[1]:-1,l=term>=0?term%4:-1
  return `<div class="lesson scores"><small>Cadence · Score studio</small><h1>Repertoire library</h1>
- <section class=panel><div class=filters>${selectScore('sc','Instrument',names,c)}${selectScore('sl','Level',levels,l)}${selectScore('sp','Period',periods)}${selectScore('sg','Style',styles)}${selectScore('sv','Voice part',parts)}${selectScore('ss','Status',stages)}</div>
- <label>Title or composer<input type=search id=sq oninput="drawScores()"></label>
- <div class="row wrap"><button class=outline onclick="go('scores');if(location.hash==='#scores')render()">Clear filters</button><button onclick="chooseVoice(1)">Tenor</button><button onclick="chooseVoice(2)">Bass</button></div>
- <details open><summary>Recommended pieces</summary><div id=suggest></div></details></section>
+ <section class=panel><input type=search id=sq placeholder="Search by title or composer" aria-label="Search by title or composer" oninput="drawScores()">
+ <details style="margin-top:14px"><summary>Recommended pieces</summary>${recommendations(c,l)}</details></section>
  <section class=panel>${libraryKey?`<button onclick="lockBooks()">End owner session</button>
  <details open><summary>Upload scores</summary><form id=scoreUpload onsubmit="uploadScore(event)">
  <label>PDFs · 90 MiB each<input multiple onchange="prepareBatch(this)" required type=file id=scoreFile accept="application/pdf,.pdf"></label>
@@ -46,11 +44,13 @@ function scorePage(v){
  <button id=stopRecording hidden class=primary style="position:fixed;bottom:16px;left:16px;z-index:5" onclick="finishTake()">Stop recording</button><h2>My scores</h2><p>Practice notes, semester choices and recordings stay in this browser. Use a trusted device. Clearing site data removes them.</p>
  <div role=status id=scoreInfo></div><div id=scoreList></div></div>`
 }
-function chooseVoice(v){
- for(const id of ['sp','sg','ss'])$('#'+id).value=-1
- $('#sq').value=''
- if($('#uc')){$('#uc').value=3;$('#uv').value=v}
- $('#sc').value=3;$('#sv').value=v;drawScores()}
+function recommendations(c,l){
+ return [...names,parts[1],parts[2]].map((name,i)=>{
+  const voice=i>=6?i-5:0,j=voice?3:i
+  if(c>=0&&c!==j)return ''
+  return `<details><summary>${name}</summary>${(voice?voicePicks[voice]:picks[j]).map((x,k)=>l>=0&&k!==l?'':`<p><b>${levels[k]}</b> · ${x}<br><button class=outline onclick="assignPiece(${4*j+k},-1,${voice})">Assign to semester →</button></p>`).join('')}</details>`
+ }).join('')
+}
 async function loadScores(){
  const epoch=scoreEpoch
  scores=[];$('#scoreList').replaceChildren();drawScores();$('#scoreInfo').textContent='Loading scores…'
@@ -76,15 +76,13 @@ function editScore(i,key,value){
  row[key]=value;save()
 }
 function drawScores(){
- const [c,l,p,g,v,s]=['sc','sl','sp','sg','sv','ss'].map(k=>+$('#'+k).value),q=$('#sq').value.trim().toLowerCase()
- const voice=voicePicks[v]&&c===3?v:0
- $('#suggest').innerHTML=names.map((name,j)=>c>=0&&c!==j?'':`<details ${c===j?'open':''}><summary>${voice?parts[voice]+" · Choose a comfortable key":name}</summary>${(voice?voicePicks[voice]:picks[j]).map((x,k)=>l>=0&&k!==l?'':`<p><b>${levels[k]}</b> · ${x}<br><button class=outline onclick="assignPiece(${4*j+k},-1,${voice})">Assign to semester →</button></p>`).join('')}</details>`).join('')
+ const q=$('#sq').value.trim().toLowerCase()
  const list=$('#scoreList')
  for(const card of list.children)card.hidden=true
  let count=0
  scores.forEach((b,i)=>{
   const r=practice(i)
-  if(c>=0&&c!==b.course||l>=0&&l!==b.level||p>=0&&p!==b.period||g>=0&&g!==b.style||v>=0&&v!==b.part&&!(b.part===3&&(v===1||v===2))||s>=0&&s!==(r.stage||0)||!String(b.title+' '+b.composer).toLowerCase().includes(q))return
+  if(!String(b.title+' '+b.composer).toLowerCase().includes(q))return
   count++
   if($('#piece'+i)){$('#piece'+i).hidden=false;return}
   list.insertAdjacentHTML('beforeend',`<section class=panel id=piece${i}><small>${b.private?'Owner only':'Public'} · ${names[b.course]} · ${levels[b.level]}</small><h2>${safeName(b.title)}</h2>
