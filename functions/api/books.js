@@ -4,6 +4,10 @@ const fail = (error,status)=>json({error},status)
 
 const valid=id=>/^(?:[0-8]|[a-f0-9]{32})$/.test(id)
 
+function restricted(o){
+ const access=o.customMetadata?.access
+ return access?access!=='public':o.key.startsWith('scores/private/')
+}
 export async function onRequest({request:r,env}) {
  const bucket=env.BOOKS, secret=env.BOOKS_KEY
  if(!bucket)return fail('Book storage is unavailable.',503)
@@ -21,21 +25,33 @@ export async function onRequest({request:r,env}) {
   if(id===null&&r.method==='GET'){
    let books=[],cursor
    do{
-    const page=await bucket.list({prefix,cursor,include:['customMetadata']})
+    const page=await bucket.list({prefix:score?'scores/':prefix,cursor,include:['customMetadata']})
     for(const o of page.objects){
-     const token=o.key.slice(prefix.length,-4)
-     if(valid(token)&&o.key.endsWith('.pdf'))books.push({id:token,size:o.size,name:o.customMetadata?.name||'PDF',etag:o.httpEtag})
+     if(score&&(!/^scores\/(private|public)\/[a-f0-9]{32}\.pdf$/.test(o.key)||restricted(o)!==privateScore))continue
+     const token=o.key.split('/').pop().slice(0,-4)
+     if(valid(token)&&o.key.endsWith('.pdf'))books.push({id:token,size:o.size,name:o.customMetadata?.name||'PDF',etag:o.httpEtag,revision:o.version})
     }
     cursor=page.truncated?page.cursor:undefined
    }while(cursor)
    return json({books})
   }
   if(!valid(id||''))return fail('Unknown book.',400)
-  const key=prefix+id+'.pdf'
-  if(r.method==='PUT'){
+  if(score&&id.length!==32)return fail('Unknown score.',400)
+  let key=prefix+id+'.pdf'
+  const other=score?'scores/'+(privateScore?'public':'private')+'/'+id+'.pdf':null
+  const match=r.headers.get('If-Match')
+  let old
+  if(score&&r.method!=='GET'){
+   old=await bucket.head(key)||await bucket.head(other)
+   if(old)key=old.key
+   if(old?(!match||old.httpEtag!==match||old.version!==r.headers.get('X-Revision')):(match||r.method!=='PUT'))return fail('Score changed. Refresh the library.',409)
+   if(r.method==='DELETE'){await bucket.delete(key);return json({deleted:true})}
+  }
+  const edit=score&&r.method==='PATCH'
+  if(r.method==='PUT'||edit){
    const size=Number(r.headers.get('Content-Length'))
-   if(!r.body||!size||size>90*1024*1024)return fail('Select a PDF up to 90 MiB.',413)
-   if(r.headers.get('Content-Type')!=='application/pdf')return fail('PDF required.',415)
+   if(!edit&&(!r.body||!size||size>90*1024*1024))return fail('Select a PDF up to 90 MiB.',413)
+   if(!edit&&r.headers.get('Content-Type')!=='application/pdf')return fail('PDF required.',415)
    let name=(r.headers.get('X-Book-Name')||'Book').slice(0,140)
    if(score){
     name=r.headers.get('X-Score')||''
@@ -47,20 +63,29 @@ export async function onRequest({request:r,env}) {
    }
    const previous=r.headers.get('If-Match')
    const condition=previous?{etagMatches:previous.replaceAll('"','')}:{etagDoesNotMatch:'*'}
-   const obj=await bucket.put(key,r.body,{onlyIf:condition,customMetadata:{name},httpMetadata:{contentType:'application/pdf'}})
+   let body=r.body
+   if(edit){
+    const source=await bucket.get(key)
+    if(!source||source.version!==old.version)return fail('Score changed. Refresh the library.',409)
+    body=source.body
+   }
+   const customMetadata=score?{name,access:privateScore?'private':'public'}:{name}
+   const obj=await bucket.put(key,body,{onlyIf:condition,customMetadata,httpMetadata:{contentType:'application/pdf'}})
    return obj?json({saved:true}):fail('Book changed. Refresh the list before replacing.',409)
   }
   if(r.method!=='GET')return fail('Method not allowed.',405)
   const range=r.headers.get('Range')
   if(range&&!/^bytes=\d+-\d*$/.test(range))return fail('Invalid byte range.',416)
-  const obj=await bucket.get(key,range?{range:r.headers}:{})
+  const opts=range?{range:r.headers}:{}
+  const obj=await bucket.get(key,opts)||(score?await bucket.get(other,opts):null)
+  if(score&&obj&&restricted(obj)!==privateScore){await obj.body.cancel();return fail('Score not found.',404)}
   if(!obj)return fail('Book not found.',404)
   const version=u.searchParams.get('v')
   if(version && version!==obj.etag){
    await obj.body.cancel()
    return fail('Book updated. Refresh your library.',409)
   }
-  const h={...base,'Cache-Control':privateScore?'private, no-store':version?'public, max-age=86400, immutable, no-transform':'no-cache, no-transform','Content-Type':'application/pdf','Content-Disposition':'attachment; filename="book.pdf"','Accept-Ranges':'bytes','ETag':obj.httpEtag,'Content-Length':String(obj.size)}
+  const h={...base,'Cache-Control':score?'private, no-store':version?'public, max-age=86400, immutable, no-transform':'no-cache, no-transform','Content-Type':'application/pdf','Content-Disposition':'attachment; filename="book.pdf"','Accept-Ranges':'bytes','ETag':obj.httpEtag,'Content-Length':String(obj.size)}
   if(range&&obj.range){
    const {offset,length}=obj.range
    h['Content-Range']='bytes '+offset+'-'+(offset+length-1)+'/'+obj.size

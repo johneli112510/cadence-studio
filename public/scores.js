@@ -20,6 +20,7 @@ function scoreLink(c,l){
  return `<button class=primary onclick="go('scores${route}')">Repertoire library →</button>`
 }
 function leaveScores(){
+ cancelBatch()
  scoreEpoch++;finishTake();clipURLs.forEach(u=>URL.revokeObjectURL(u));clipURLs=[]
 }
 function clearScores(){leaveScores();scores=[]}
@@ -35,12 +36,11 @@ function scorePage(v){
  <div class="row wrap"><button class=outline onclick="go('scores');if(location.hash==='#scores')render()">Clear filters</button><button onclick="chooseVoice(1)">Tenor</button><button onclick="chooseVoice(2)">Bass</button></div>
  <details open><summary>Recommended pieces</summary><div id=suggest></div></details></section>
  <section class=panel>${libraryKey?`<button onclick="lockBooks()">End owner session</button>
- <details open><summary>Upload a PDF score</summary><form id=scoreUpload onsubmit="uploadScore(event)">
- <label>PDF · up to 90 MiB<input required type=file id=scoreFile accept="application/pdf,.pdf"></label>
- <label>Title<input required maxlength=100 id=scoreTitle></label><label>Composer or arranger<input maxlength=80 id=scoreComposer></label>
- <div class=filters>${selectScore('uc','Instrument',names,Math.max(c,0),false)}${selectScore('ul','Level',levels,Math.max(l,0),false)}${selectScore('up','Period',periods,0,false)}${selectScore('ug','Style',styles,0,false)}${selectScore('uv','Voice part',parts,0,false)}</div>
+ <details open><summary>Upload scores</summary><form id=scoreUpload onsubmit="uploadScore(event)">
+ <label>PDFs · 90 MiB each<input multiple onchange="prepareBatch(this)" required type=file id=scoreFile accept="application/pdf,.pdf"></label>
+ <p class=muted>Use Composer – Title.pdf for automatic suggestions. Shared settings apply to all pending scores.</p> <div class=filters>${selectScore('uc','Instrument',names,Math.max(c,0),false)}${selectScore('ul','Level',levels,Math.max(l,0),false)}${selectScore('up','Period',periods,0,false)}${selectScore('ug','Style',styles,0,false)}${selectScore('uv','Voice part',parts,0,false)}</div>
  <label><input type=checkbox id=publishScore> Publish for anyone to read and download. I have permission to share this PDF.</label>
- <p>Unchecked scores require the owner key.</p><button class=primary>Upload score</button></form></details>`:
+ <p>Private unless checked. Keep this page open until finished.</p><div id=batch></div><button class=primary id=sendBatch>Upload scores</button></form></details>`:
  `<details><summary>Upload or view private scores</summary><form onsubmit="unlockBooks(event)"><label>Owner upload key<input type=password required id=libraryKey autocomplete=off></label><button class=primary>Unlock</button></form></details>`}
  <div id=cloudMessage role=status></div></section>
  <button id=stopRecording hidden class=primary style="position:fixed;bottom:16px;left:16px;z-index:5" onclick="finishTake()">Stop recording</button><h2>My scores</h2><p>Practice notes, semester choices and recordings stay in this browser. Use a trusted device. Clearing site data removes them.</p>
@@ -69,28 +69,6 @@ async function loadScores(){
   $('#scoreInfo').textContent=''
  }catch{if(epoch===scoreEpoch)$('#scoreInfo').textContent='Could not load the full library. Check the connection and refresh.'}
 }
-async function uploadScore(e){
- e.preventDefault()
- const form=e.target,btn=form.querySelector('button'),file=$('#scoreFile').files[0],priv=!$('#publishScore').checked
- const key=libraryKey,epoch=scoreEpoch
- const meta={title:$('#scoreTitle').value.trim(),composer:$('#scoreComposer').value.trim(),course:+$('#uc').value,level:+$('#ul').value,period:+$('#up').value,style:+$('#ug').value,part:+$('#uv').value}
- if(!meta.title||!file||file.size>90*1048576)return message('Choose a title and PDF up to 90 MiB.')
- if(!priv&&!confirm('Make this score publicly downloadable?'))return
- btn.disabled=true;message('Checking PDF…')
- try{
-  if(!(await file.slice(0,5).text()).startsWith('%PDF-'))throw Error('Choose a PDF.')
-  const pdf=await pdfEngine(),task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false})
-  try{meta.pages=(await task.promise).numPages}finally{await task.destroy()}
-  if(epoch!==scoreEpoch)return
-  message('Uploading…')
-  const res=await fetch(scorePath(priv)+'?id='+crypto.randomUUID().replaceAll('-',''),{method:'PUT',redirect:'error',body:file,headers:{Authorization:'Bearer '+key,'Content-Type':'application/pdf','X-Score':encodeURIComponent(JSON.stringify(meta)),'X-Publish':priv?'no':'yes'}})
-  if(!res.ok)throw Error((await res.json()).error)
-  if(epoch!==scoreEpoch)return
-  form.reset();$('#publishScore').checked=false
-  for(const sel of document.querySelectorAll('.scores section:first-of-type select'))sel.value=-1
-  $('#sq').value='';message(priv?'Private score saved.':'Public score saved.');await loadScores()
- }catch(err){if(epoch===scoreEpoch)message(err.message||'Upload failed. Try again.')}finally{btn.disabled=false}
-}
 function practice(i){return state.sheetNotes?.[scores[i].id]||{}}
 function editScore(i,key,value){
  state.sheetNotes??={}
@@ -117,6 +95,7 @@ function drawScores(){
   <button onclick="setPracticeTempo(Math.min(200,Math.max(40,+practice(${i}).bpm||60)))">Start metronome</button>
   <label>Status<select onchange="editScore(${i},'stage',+this.value);drawScores()">${stages.map((x,j)=>`<option value="${j}" ${r.stage===j?'selected':''}>${x}</option>`).join('')}</select></label>
   <label>Practice notes<textarea data-field=notes></textarea></label>
+  ${libraryKey?manager(i,b):''}
   <details><summary>Record & review</summary><p>One local take per score · up to 5 minutes. Download to keep a copy.</p>
   <button onclick="recordScore(${i})">Record</button><button onclick="finishTake()">Stop</button><div id=rec${i} role=status></div><div id=clip${i}></div></details></section>`)
   for(const el of document.querySelectorAll('#piece'+i+' [data-field]')){
