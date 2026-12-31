@@ -15,6 +15,7 @@ function scorePage(v){
  <section class=panel><input type=search id=sq placeholder="Search by title or composer" aria-label="Search by title or composer" oninput="drawScores()">
  </section>
  <section class=panel ${owner?"":"hidden"}>${libraryKey?`<button onclick="lockBooks()">End owner session</button>
+ <details id=uploadIndex><summary>Upload index</summary><p>Review similar titles before uploading. Link an existing PDF or choose a new one for each entry.</p><input type=search placeholder="Search 100 entries" aria-label="Search upload index"><div>Loading scores…</div></details>
  <details open><summary>Upload scores</summary><form id=scoreUpload onsubmit="uploadScore(event)">
  <label>PDFs · 90 MiB each<input multiple onchange="prepareBatch(this)" required type=file id=scoreFile accept="application/pdf,.pdf"></label>
  <p class=muted>Name each file Composer – Title.pdf to fill in both fields automatically.</p>
@@ -27,6 +28,7 @@ function scorePage(v){
 }
 async function loadScores(){
  const epoch=scoreEpoch
+ if($('#uploadIndex'))$('#uploadIndex').querySelector('div').inert=true
  scores=[];$('#scoreList').replaceChildren();drawScores();$('#scoreInfo').textContent='Loading scores…'
  try{
   for(const priv of libraryKey?[false,true]:[false]){
@@ -40,6 +42,8 @@ async function loadScores(){
    }
    drawScores()
   }
+  repertoireIndex.mount()
+  if($('#uploadIndex'))$('#uploadIndex').querySelector('div').inert=false
   $('#scoreInfo').textContent=''
  }catch{if(epoch===scoreEpoch)$('#scoreInfo').textContent='Could not load the full library. Check the connection and refresh.'}
 }

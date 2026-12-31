@@ -30,7 +30,7 @@ async function pagesOf(file){
  const pdf=await pdfEngine(),task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false})
  try{return (await task.promise).numPages}finally{await task.destroy()}
 }
-const metaFields=['course','level','period','style','part']
+const metaFields=['course','level','period','style','part','indexIds']
 function metadata(previous,title,composer){
  const m={title:title.trim(),composer:composer.trim()}
  if(!m.title)throw Error('Enter a title.')
@@ -74,6 +74,7 @@ async function uploadScore(e){
   try{
    status.textContent='Checking…';progress.value=0
    const meta=metadata(null,title.value,composer.value)
+   if(row.indexId)meta.indexIds=[row.indexId]
    meta.pages=await pagesOf(row.file)
    if(epoch!==scoreEpoch)return
    status.textContent='Uploading…'
