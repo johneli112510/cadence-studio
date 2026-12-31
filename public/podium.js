@@ -19,26 +19,27 @@ const podium=(()=>{
   main.innerHTML=`<div class=lesson><button class=back onclick="go('course/6')">← Conducting</button><br>
   <small>Semester ${1+Math.floor((id-288)/12)} · Lesson ${id-287} of 48</small><h1>${title}</h1>
   <p>${task}</p>
-  ${bookAllowed(9)?`<button class=ref id=guideLink>Open guide · PDF ${pages} ›</button><p class=muted id=guideMessage role=status></p>`:''}<div class=panel><div class=row><h2>Beat trainer</h2><select aria-label="Beat pattern" id=pattern>${Object.entries(patterns).map(([k,[name]])=>'<option value="'+k+'">'+name+'</option>').join('')}</select></div>
+  ${[9,10].filter(bookAllowed).map(slot=>`<button class=ref data-read="${slot}" id="${slot===9?'guideLink':'techniqueLink'}"><div>${titles[slot]}<br><small>Open PDF · ${slot===9?pages:techniquePages[id-288]}</small></div>›</button>`).join('')}
+  <p class=muted id=guideMessage role=status></p><div class=panel><div class=row><h2>Beat trainer</h2><select aria-label="Beat pattern" id=pattern>${Object.entries(patterns).map(([k,[name]])=>'<option value="'+k+'">'+name+'</option>').join('')}</select></div>
   <svg viewBox="0 0 300 190" style="display:block;width:100%;max-width:420px;margin:auto;background:#123f35;border-radius:16px" role="img" aria-label="Numbered beat path from the conductor’s perspective" id=trace></svg>
   <p id=beatText></p>
   <label>Tempo · <output id=beatSpeed>72</output> BPM <input type=range min=40 max=192 value=72 id=beatTempo></label>
   <div><button class=primary id=beatStart>Start</button> <label><input type=checkbox id=beatSound checked> Click</label></div>
   <p class=muted>Right hand, from your viewpoint. Follow the numbers in order. The gold marker reaches each point on the beat. BPM counts the numbered gestures.</p></div>
   <div class=panel><h2>Check your work</h2><p>${check}</p><label>Rehearsal notes<textarea maxlength=2000 id=podNotes style="width:100%"></textarea></label>
-  <p class=muted>Frank K. Hukporti · <em>Your Guide to Basic Conducting</em> (2023) · PDF pp. ${pages}</p>
   <button class=primary onclick="complete(${id})">${state.done[id]?'✓ Completed · Reopen':'Mark complete'}</button>
   ${id>288?`<button onclick="go('lesson/${id-1}')">Previous</button>`:''}
   ${id<335?`<button onclick="go('lesson/${id+1}')">Next lesson →</button>`:`<button onclick="go('progress')">View progress</button>`}</div></div>`
   const notes=$('#podNotes'),pattern=$('#pattern'),tempo=$('#beatTempo'),start=$('#beatStart'),trace=$('#trace'),text=$('#beatText'),sound=$('#beatSound')
-  const link=$('#guideLink')
-  if(link)link.onclick=async()=>{
+  for(const link of main.querySelectorAll('[data-read]'))link.onclick=async()=>{
    halt()
-   const key=study[id][0][0]
-   if(!hasBook(9)&&!scans?.[key])await refreshBooks()
+   const slot=link.dataset.read,key=study[id][0].find(k=>k.startsWith(slot+'-'))
+   if(!key)return
+   $('#guideMessage').textContent=''
+   if(!hasBook(slot)&&!scans?.[key])await refreshBooks()
    if(!link.isConnected)return
-   if(hasBook(9)||scans?.[key])return readPage(key)
-   $('#guideMessage').textContent=catalogError?'Could not load books. Please try again.':owner?'In Books, upload the 87-page guide under Your Guide to Basic Conducting.':'The guide is not available yet. You can still practice below.'
+   if(hasBook(slot)||scans?.[key])return readPage(key)
+   $('#guideMessage').textContent=catalogError?'Could not load books. Please try again.':owner?'In Books, upload '+titles[slot]+'.':'This book is not available yet. You can still practice below.'
   }
   notes.value=state.notes[id]||''
   notes.oninput=()=>{state.notes[id]=notes.value;save()}

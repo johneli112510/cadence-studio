@@ -229,7 +229,7 @@ async function api(r,env,url,who,ctx){
   if(action==='savePermissions'){
    if(body.revision!==(user.policyVersion||''))return error('Access changed. Reopen Access and try again.',409)
    const policy={}
-   for(const [key,pattern] of Object.entries({courses:/^[0-6]$/,books:/^(?:[0-9]|[a-f0-9]{32})$/,scores:/^[a-f0-9]{32}$/})){
+   for(const [key,pattern] of Object.entries({courses:/^[0-6]$/,books:/^(?:[0-9]|10|[a-f0-9]{32})$/,scores:/^[a-f0-9]{32}$/})){
     const ids=body.policy?.[key]
     if(ids===null)continue
     if(!Array.isArray(ids)||!ids.every(x=>typeof x==='string'&&pattern.test(x)))return error('Invalid selection.')

@@ -29,7 +29,13 @@ assert.equal(full.assigned,336)
 for(let id=288;id<336;id++){
  const [a,b=a]=full.courses[6][id-288][1].split('–').map(Number)
  assert.ok(a>0&&b>=a&&b<=87)
- assert.deepEqual(full.study[id][0],Array.from({length:b-a+1},(_,n)=>'9-'+(a+n)))
+ const tech=full.study[id][0].filter(k=>k.startsWith('10-'))
+ assert.ok(tech.length&&tech.every(k=>Number(k.slice(3))>=12&&Number(k.slice(3))<=135))
+ assert.deepEqual(full.study[id][0].filter(k=>k.startsWith('9-')),Array.from({length:b-a+1},(_,n)=>'9-'+(a+n)))
+}
+for(const slot of ['9','10']){
+ const only=load({courses:['6'],books:[slot]})
+ for(const [keys] of only.study.slice(288))assert.ok(keys.length&&keys.every(k=>k.startsWith(slot+'-')))
 }
 assert.equal(load({courses:['6'],books:[]}).study.flatMap(s=>s[0]).length,0)
 assert.equal(load({courses:['6']}).assigned,48)
