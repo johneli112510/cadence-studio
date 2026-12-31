@@ -1,3 +1,4 @@
+import {examinations} from './examinations.js'
 import {assignments,openPractice,practiceAudio} from './assignments.js'
 import {memberLibrary} from './catalog.js'
 import {mailReady,sendMail,approvalMail} from './mail.js'
@@ -183,6 +184,7 @@ async function api(r,env,url,who,ctx){
  }
  if(action==='logout'&&!who)return json({ok:true},200,cookie('',0))
  if(!who)return error('Sign in again.',401)
+ if(action==='exams')return examinations(bucket,who,body,read,json,error)
  if(action==='assignments')return assignments(bucket,who,body,read,json,error)
  if(action!=='logout'&&who.id!=='owner')return error('Owner only.',403)
  if(action==='list'){
@@ -263,7 +265,7 @@ export async function access(r,env,serve,ctx){
   if(path.startsWith('/account/'))return api(r,env,url,who,ctx).catch(()=>error('Account service unavailable.',503))
   if(path==='/admin'||path==='/admin/'||path==='/login'||!who){
    if(path.startsWith('/api/')||(!who&&!['/','/index.html','/login','/admin','/admin/'].includes(path)))return error('Sign in required.',401)
-   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login',mailReady(env)),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
+   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login',mailReady(env)),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
   }
   if(path==='/api/practice-audio')return await practiceAudio(r,env.BOOKS,who,read,json,error)
   if(path==='/api/workspace')return await workspace(r,env,who.id)
