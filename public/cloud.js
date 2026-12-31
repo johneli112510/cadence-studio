@@ -132,14 +132,15 @@ function closePDF(){
  else idleRelease=setTimeout(releasePDF,120000)
 }
 
-async function openPDF(id,page,score=null){
+async function openPDF(id,page,score=null,waiting=null){
  const display=score?score.title:titles[id]||hasBook(id).name
  closePDF();clearTimeout(idleRelease)
  const epoch=viewerEpoch
  const docKey=documentKey(score||hasBook(id),!!score)
  page=page||readingPosition(score||hasBook(id),!!score)
  const inkKey=n=>[score?'score':'book',id,(score||hasBook(id)).etag,n].join(':')
- const mobile=useBookView()?bookView(display,inkKey,docKey):null
+ const mobile=waiting||(useBookView()?bookView(display,inkKey,docKey):null)
+ if(waiting)waiting.attach(docKey)
  if(!mobile){
  modal.className='reader'
  modal.innerHTML=`<div class=row><b>${safeName(display)}</b><button aria-label=Close onclick="modal.close()">✕</button></div>
@@ -192,7 +193,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  if(location.protocol==='file:')return
  refreshBooks()
  const warm=()=>{
-  if(['#books','#lesson'].includes(location.hash.split('/')[0]))pdfEngine().catch(()=>{})
+  if(['#books','#lesson','#scores','#academy'].includes(location.hash.split('/')[0]))pdfEngine().catch(()=>{})
  }
  warm();window.addEventListener('hashchange',warm)
 })

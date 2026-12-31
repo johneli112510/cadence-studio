@@ -36,10 +36,7 @@ const podium=(()=>{
    const slot=link.dataset.read,key=study[id][0].find(k=>k.startsWith(slot+'-'))
    if(!key)return
    $('#guideMessage').textContent=''
-   if(!hasBook(slot)&&!scans?.[key])await refreshBooks()
-   if(!link.isConnected)return
-   if(hasBook(slot)||scans?.[key])return readPage(key)
-   $('#guideMessage').textContent=catalogError?'Could not load books. Please try again.':owner?'In Books, upload '+titles[slot]+'.':'This book is not available yet. You can still practice below.'
+   return readPage(key,()=>{if(link.isConnected)$('#guideMessage').textContent=catalogError?'Could not load books. Please try again.':owner?'In Books, upload '+titles[slot]+'.':'This book is not available yet. You can still practice below.'})
   }
   notes.value=state.notes[id]||''
   notes.oninput=()=>{state.notes[id]=notes.value;save()}

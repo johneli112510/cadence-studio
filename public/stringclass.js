@@ -29,9 +29,6 @@ function bowedPage(c,id){
  if(link)link.onclick=async()=>{
   stop()
   const key=slot+'-'+page
-  if(!hasBook(slot)&&!scans?.[key])await refreshBooks()
-  if(!link.isConnected)return
-  if(hasBook(slot)||scans?.[key])return readPage(key)
-  $('#stringStatus').textContent=catalogError?'Books could not load. Please retry.':'The book is not available yet. You can still practice below.'
+  return readPage(key,()=>{if(link.isConnected)$('#stringStatus').textContent=catalogError?'Books could not load. Please retry.':'The book is not available yet. You can still practice below.'})
  }
 }

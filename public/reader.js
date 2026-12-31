@@ -22,18 +22,40 @@ function bookView(title,inkKey,docKey){
  const prev=$('#prevPage'),next=$('#nextPage')
  name.textContent=title
  document.documentElement.classList.add('readingBook')
- if(!modal.open)modal.showModal()
  const root=document.documentElement
+ const current=()=>document.fullscreenElement||document.webkitFullscreenElement
+ const enter=root.requestFullscreen||root.webkitRequestFullscreen
+ const exit=document.exitFullscreen||document.webkitExitFullscreen
  let ownFull=false
- if(!document.fullscreenElement&&document.fullscreenEnabled&&root.requestFullscreen){
-  root.requestFullscreen().then(()=>{
-   ownFull=true
-   if(signal.aborted&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
-  }).catch(()=>{})
+ const expand=document.createElement('button')
+ expand.type='button';expand.textContent='⛶';expand.setAttribute('aria-label','Enter full screen')
+ prev.before(expand)
+ function refreshFull(){
+  expand.hidden=!enter||!!current()||(document.fullscreenEnabled??document.webkitFullscreenEnabled)===false
  }
+ function leave(){
+  if(ownFull&&current()===root&&exit)Promise.resolve(exit.call(document)).catch(()=>{})
+ }
+ function request(){
+  refreshFull()
+  if(expand.hidden)return
+  ownFull=true
+  try{
+   Promise.resolve(enter.call(root)).then(()=>{
+    if(signal.aborted)leave()
+    else refreshFull()
+   }).catch(refreshFull)
+  }catch{refreshFull()}
+ }
+ on(document,'fullscreenchange',refreshFull)
+ on(document,'webkitfullscreenchange',refreshFull)
+ on(expand,'click',request)
+ // Use the tap's activation before any network, PDF engine or catalog wait.
+ request()
+ if(!modal.open)modal.showModal()
  let page=0,total=0,wanted=0,source,describe,visible=null,renderSeq=0
  let hideTimer,warmTimer,zoom=1,x=0,y=0,drag=null,pinch=null,ignore=false
- const remember=docKey?bookmarkTools(docKey,true):()=>{}
+ let remember=docKey?bookmarkTools(docKey,true):()=>{}
  const ink=inkTools(stage,true,()=>controls())
  const points=new Map(),sheets=new Map()
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -97,7 +119,8 @@ function bookView(title,inkKey,docKey){
    }
    prev.disabled=n===1;next.disabled=n===total
    label.textContent=''
-   if(!old||!modal.classList.contains('quiet'))controls()
+   if(!old)controls(false)
+   else if(!modal.classList.contains('quiet'))controls()
    for(const k of sheets.keys())if(Math.abs(k-page)>1)sheets.delete(k)
    if(n<total&&!navigator.connection?.saveData)
     warmTimer=setTimeout(()=>get(n+1).catch(()=>{}),380)
@@ -194,11 +217,12 @@ function bookView(title,inkKey,docKey){
  disposeBook=()=>{
   life.abort();clearTimeout(hideTimer);clearTimeout(warmTimer);observer.disconnect()
   sheets.clear();points.clear();document.documentElement.classList.remove('readingBook')
-  if(ownFull&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
+  leave()
   disposeBook=()=>{}
  }
  return {
   signal,
+  attach(key){remember=bookmarkTools(key,true)},
   start(count,first,load,heading){
    if(signal.aborted)return
    total=count;source=load;describe=heading;input.max=count;$('#pageCount').textContent='/ '+count

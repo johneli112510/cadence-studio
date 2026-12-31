@@ -44,3 +44,7 @@ dialog.bookView{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100v
 .bookTop .pageMarks select{background:#284a42;color:white}
 .bookTop .pageMarks select[hidden],.inking .bookTop .pageMarks{display:none}
 .bookTop .inkToggle{flex-shrink:0}
+
+.bookBar button[hidden]{display:none}
+.bookView.quiet .bookBar{transition:none;visibility:hidden}
+@media(max-width:420px){.bookBottom{gap:2px;padding-inline:2px}.bookBottom button{min-width:34px;padding:0 4px}.bookBottom input{width:45px}}
