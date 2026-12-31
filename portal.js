@@ -30,7 +30,7 @@ const client=String.raw`function client(mode,mail){
   const owner=mode==='owner',register=step==='register',changing=step!=='login',reset=step==='convert'||step==='setup'
   msg.textContent=''
   const verify=step==='verify',recover=step==='recover',emailStep=mail&&(verify||recover||register)
-  const newPassword=changing&&!verify
+  const newPassword=changing&&!verify,minimum=owner?15:6
   const title=verify?'Verify your email':recover?'Reset password':register?'Request access':reset?(owner?'Set owner password':'Set password'):owner?'Owner sign-in':'Welcome back'
   app.innerHTML='<section><h1>'+title+'</h1><form method=post>'+
    (register?'<label>Full name<input name=fullname autocomplete=name maxlength=80 required></label>':'')+
@@ -38,7 +38,7 @@ const client=String.raw`function client(mode,mail){
    (emailStep?'<button type=button class=alt id=send>Send email code</button><small id=delivery role=status>Codes expire in 15 minutes.</small><label>Email code<input name=mailCode autocomplete=one-time-code required maxlength=24></label>':'')+
    (reset?'<label>'+(owner?'Existing book upload key':'Previous sign-in code or reset code')+'<input name=code type=password autocomplete=off required></label>':'')+
    '<label>'+(newPassword?'New password':'Password')+'<input name=password type=password autocomplete='+(newPassword?'new-password':'current-password')+' maxlength=256 required></label>'+
-   (newPassword?'<small>Use at least 15 characters. A memorable phrase works well.</small><label>Confirm password<input name=confirm type=password autocomplete=new-password maxlength=256 required></label>':'')+
+   (newPassword?'<small>Use at least '+minimum+' characters. A memorable phrase works well.</small><label>Confirm password<input name=confirm type=password autocomplete=new-password maxlength=256 required></label>':'')+
    '<button type=submit>'+(verify?'Verify email':register?'Request approval':reset||recover?'Save password':'Sign in')+'</button></form></section>'+
    (owner?'<a href="/">Student sign-in</a>':'<a href="/admin">Owner sign-in</a>')
   const form=app.querySelector('form')
@@ -74,7 +74,7 @@ const client=String.raw`function client(mode,mail){
    const btn=form.querySelector('[type=submit]');btn.disabled=true
    try{
     const fields=form.elements,email=fields.email.value.trim().toLowerCase(),password=fields.password.value
-    if(newPassword&&Array.from(password).length<15)throw Error('Use at least 15 characters.')
+    if(newPassword&&Array.from(password).length<minimum)throw Error('Use at least '+minimum+' characters.')
     if(newPassword&&password!==fields.confirm.value)throw Error('Passwords do not match.')
     const proof=await passwordProof(email,password)
     const result=await post(owner&&!changing?'owner':step,{email,proof,name:fields.fullname?.value,mailCode:fields.mailCode?.value,code:fields.code?.value})
