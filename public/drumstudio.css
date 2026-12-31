@@ -1,0 +1,24 @@
+#drumStudio{box-sizing:border-box;width:min(98vw,780px);max-width:none;max-height:97dvh;overflow:auto;overscroll-behavior:contain;background:#faf9f4;color:#193f34;padding:clamp(10px,2vw,22px);border:none;border-radius:18px;font:15px/1.45 system-ui}
+#drumStudio::backdrop{background:#102720c2}
+#drumStudio .dsRow{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:6px 0}
+#drumStudio strong{font:600 26px Georgia,serif}
+#drumStudio button,#drumStudio select{border:1px solid #d7dbce;border-radius:12px;background:#e9ede4;color:#174837;font:600 14px system-ui;min-height:43px;padding:8px 11px;min-width:0;touch-action:manipulation}
+#drumStudio select{flex:1;background:white}
+#drumStudio select[aria-label=Tempo]{flex:0 0 100px}
+#drumStudio label{display:flex;align-items:center;font-size:14px}
+#drumStudio input{width:18px;height:18px;accent-color:#174837}
+#drumStudio .dsRow button:disabled{opacity:.52}
+#drumStudio .dsRow button:nth-child(2):not(:last-child),#drumStudio .dsRow button:last-child:nth-child(4){background:#155340;color:white}
+#drumStudio .dsScore{overflow-x:auto;background:white;border:1px solid #e3dfd1;border-radius:14px;scrollbar-width:thin}
+#drumStudio svg{display:block;width:100%;max-height:185px;margin:auto;color:#18382e;fill:currentColor;font:600 14px system-ui}
+#drumStudio svg rect{fill:transparent}
+#drumStudio .now rect{fill:#f4c77699}
+#drumStudio .dsStatus{text-align:center;min-height:32px;font-size:14px;font-weight:600;padding:5px 0}
+#drumStudio .dsPads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#drumStudio .dsPads button{padding:6px;min-height:clamp(65px,10vh,98px);background:linear-gradient(145deg,#2e5a4e,#17392e);color:white;border:1px solid #173f34;box-shadow:inset 0 -5px #102a2266;touch-action:none}
+#drumStudio .dsPads button:nth-child(-n+4){background:linear-gradient(145deg,#ffe6a9,#ddb86e);color:#483515;border-color:#c9a154}
+#drumStudio .dsPads button.lit{background:#94e9c4;color:#153b30;box-shadow:inset 0 0 0 3px #42a97b}
+#drumStudio summary{font-size:14px;cursor:pointer;margin-top:12px}
+#drumStudio small{font:14px system-ui;letter-spacing:0;text-transform:none;color:#506a5e}
+@media(max-width:490px){#drumStudio button,#drumStudio select{padding:7px 5px;font-size:13px}#drumStudio select[aria-label=Tempo]{flex-basis:85px}#drumStudio .dsRow{gap:3px}}
+@media(max-height:480px){#drumStudio svg{max-height:112px}#drumStudio .dsPads{grid-template-columns:repeat(8,1fr)}#drumStudio .dsRow{margin:2px 0}#drumStudio small{display:none}}
