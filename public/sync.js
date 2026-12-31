@@ -5,7 +5,7 @@ const workspaceSync=(()=>{
   const out={}
   for(const k of ['last','started','bpm'])if(state[k]!==undefined)out[k]=state[k]
   for(const k of ['done','notes','reviews','activity','bookmarks','positions'])for(const [id,v] of Object.entries(state[k]||{}))out[k+'/'+id]=v
-  for(const k of ['terms','sheetNotes','theory'])for(const [id,row] of Object.entries(state[k]||{}))for(const [field,v] of Object.entries(row))out[k+'/'+id+'/'+field]=v
+  for(const k of ['terms','sheetNotes','theory','skills'])for(const [id,row] of Object.entries(state[k]||{}))for(const [field,v] of Object.entries(row))out[k+'/'+id+'/'+field]=v
   return JSON.parse(JSON.stringify(out))
  }
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
