@@ -1,4 +1,4 @@
-import {assignments,openPractice} from './assignments.js'
+import {assignments,openPractice,practiceAudio} from './assignments.js'
 import {memberLibrary} from './catalog.js'
 import {mailReady,sendMail,approvalMail} from './mail.js'
 import {workspace,learningReport} from './workspace.js'
@@ -263,8 +263,9 @@ export async function access(r,env,serve,ctx){
   if(path.startsWith('/account/'))return api(r,env,url,who,ctx).catch(()=>error('Account service unavailable.',503))
   if(path==='/admin'||path==='/admin/'||path==='/login'||!who){
    if(path.startsWith('/api/')||(!who&&!['/','/index.html','/login','/admin','/admin/'].includes(path)))return error('Sign in required.',401)
-   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login',mailReady(env)),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
+   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login',mailReady(env)),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
   }
+  if(path==='/api/practice-audio')return await practiceAudio(r,env.BOOKS,who,read,json,error)
   if(path==='/api/workspace')return await workspace(r,env,who.id)
   if(path.startsWith('/api/')&&who.id!=='owner'&&(r.method!=='GET'||path==='/api/private-scores'||r.headers.has('Authorization')||url.searchParams.has('manage')))return error('Owner only.',403)
   const res=await serve(who.policy)
