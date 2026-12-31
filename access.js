@@ -1,3 +1,4 @@
+import {memberLibrary} from './catalog.js'
 import {mailReady,sendMail,approvalMail} from './mail.js'
 import {workspace,learningReport} from './workspace.js'
 import {portal} from './portal.js'
@@ -30,7 +31,7 @@ async function session(r,env){
  const digest=await hash(token[2]),slot=record.user.sessions.find(s=>active(s)&&s.hash===digest)
  if(!slot)return null
  if(id==='owner'&&(!env.BOOKS_KEY||slot.binding!==await hash(env.BOOKS_KEY)))return null
- return {id,slot}
+ return {id,slot,policy:record.user.policy||{},revision:record.user.policyVersion||''}
 }
 async function throttle(r,bucket,action,max){
  const ip=r.headers.get('CF-Connecting-IP')||'local'
@@ -45,9 +46,9 @@ async function passwordRecord(proof){
 }
 async function api(r,env,url,who,ctx){
  const action=url.pathname.slice(9),bucket=env.BOOKS
- if(action==='me'&&r.method==='GET')return who?json({id:who.id}):error('Sign in again.',401)
+ if(action==='me'&&r.method==='GET')return who?json({id:who.id,revision:who.revision}):error('Sign in again.',401)
  if(r.method!=='POST'||r.headers.get('Origin')!==url.origin||r.headers.get('Content-Type')!=='application/json')return error('Request denied.',403)
- if(Number(r.headers.get('content-length')||99999)>4096)return error('Request too large.')
+ if(Number(r.headers.get('content-length')||Infinity)>(who?.id==='owner'&&action==='savePermissions'?512000:4096))return error('Request too large.')
  const body=await r.json().catch(()=>null)
  if(!body||typeof body!=='object')return error('Invalid request.')
  const email=String(body.email||'').trim().toLowerCase()
@@ -204,6 +205,21 @@ async function api(r,env,url,who,ctx){
    if(!await throttle(r,bucket,'notify:'+id,3))return error('Try again later.',429)
    return json({sent:await approvalMail(env,user.email)})
   }
+  if(action==='permissions')return json({policy:user.policy||{},revision:user.policyVersion||''})
+  if(action==='savePermissions'){
+   if(body.revision!==(user.policyVersion||''))return error('Access changed. Reopen Access and try again.',409)
+   const policy={}
+   for(const [key,pattern] of Object.entries({courses:/^[0-5]$/,books:/^(?:[0-8]|[a-f0-9]{32})$/,scores:/^[a-f0-9]{32}$/})){
+    const ids=body.policy?.[key]
+    if(ids===null)continue
+    if(!Array.isArray(ids)||!ids.every(x=>typeof x==='string'&&pattern.test(x)))return error('Invalid selection.')
+    policy[key]=[...new Set(ids)]
+   }
+   user.policy=policy;user.policyVersion=random()
+   audit(user,'Student access updated')
+   if(await write(bucket,id,user,tag))return json({ok:true})
+   continue
+  }
   if(action==='profile'){
    let report=null
    try{report=await learningReport(env.WORKSPACE,id)}catch{}
@@ -249,12 +265,12 @@ export async function access(r,env,serve,ctx){
   }
   if(path==='/api/workspace')return await workspace(r,env,who.id)
   if(path.startsWith('/api/')&&who.id!=='owner'&&(r.method!=='GET'||path==='/api/private-scores'||r.headers.has('Authorization')||url.searchParams.has('manage')))return error('Owner only.',403)
-  const res=await serve()
+  const res=await serve(who.policy)
   const h=new Headers(res.headers)
   for(const [k,v] of Object.entries(headers))h.set(k,v)
   if(res.headers.get('Content-Type')?.includes('text/html')){
    h.delete('Content-Length');h.delete('ETag');h.delete('Content-Encoding')
-   return new Response((await res.text()).replace('<html lang=en>','<html lang=en data-user="'+who.id+'">'),{headers:h,status:res.status})
+   return new Response((await res.text()).replace('/*MEMBER_LIBRARY*/',()=>memberLibrary(who.policy,who.revision)).replace('<html lang=en>','<html lang=en data-user="'+who.id+'">'),{headers:h,status:res.status})
   }
   return new Response(res.body,{headers:h,status:res.status})
  }catch{return error('Account service unavailable. Please retry.',503)}

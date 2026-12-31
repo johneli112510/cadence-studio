@@ -15,7 +15,7 @@ async function verifyAccess(){
  if(!member||document.hidden||!navigator.onLine)return
  try{
   const r=await fetch('/account/me',{cache:'no-store'})
-  if(!r.ok||(await r.json()).id!==member)location.replace('/')
+  if(!r.ok)return location.replace('/');const me=await r.json();if(me.id!==member||me.revision!==policyVersion)location.reload()
  }catch{}
 }
 if(member){
@@ -29,49 +29,12 @@ async function signOut(){
 }
 </script><header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div id=accountMenu><a href="/admin" style="color:inherit" id=adminLink>Admin</a> <button onclick="signOut()">Sign out</button></div></div></header><script>if(!owner)document.getElementById('adminLink').remove();if(!member)document.getElementById('accountMenu').remove()</script><main></main><footer><details id=soundSettings ontoggle="if(!this.open)soundMessage('')"><summary>Sound settings</summary><div class=soundActions><button class=outline onclick="checkSound()">♪ Test sound</button> <button class=outline onclick="checkSound(true)">Media output</button></div><div role=status id=soundStatus hidden style="padding:8px 0;font-size:14px"></div></details></footer><dialog></dialog>
 <style>.conservatory{border-top:4px solid #b79052}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px}.steps button{text-align:left;background:#eeeae1;color:#214638;padding:12px 8px}.steps [aria-pressed=true]{background:#164c40;color:white}.conservatory details,#review details{margin:16px 0;border-top:1px solid #ddd;padding-top:14px}.conservatory button,#review button{margin:3px 0}.conservatory summary,#review summary{cursor:pointer;font-weight:600}#review label{display:block;margin:16px 0}#review select{width:100%;margin-top:6px}#review input{width:86px}.steps,#review{scroll-margin-top:90px}</style>
-<link rel="stylesheet" href="reader.css?v=1150"><script src="sync.js?v=1150"></script><script src="theory.js?v=1120"></script><script src="ink.js?v=1150"></script><script src="reader.js?v=1150"></script><script src="curriculum.js?v=170"></script><script src="sound.js?v=191"></script><script src="manage.js?v=1130"></script><script src="scores.js?v=1150"></script><script src="academy.js?v=1150"></script><script src="studio.js?v=1150"></script><script src="cloud.js?v=1150"></script><script>
-const names=['Piano','Violin','Guitar','Singing']
-const courses=[
-`Find your five notes|C4 D4 E4 F4 G4 F4 E4 D4 C4|Find the pair of black keys near the center. The white key just left of the pair is middle C. Rest your right thumb there and one finger on each next white key.|Play the pattern with fingers 1 2 3 4 5 4 3 2 1. Count one click per note at 60 BPM. Keep your wrist level.|Repeat three times with the same volume on the way down.
-Left-hand control|C3 D3 E3 F3 G3 F3 E3 D3 C3|Move one octave below middle C. Set your left little finger on C and thumb on G.|Play 5 4 3 2 1 and back. Release each key just as the next sounds. Try again quietly.|Listen for a smooth transition between fingers 4 and 3.
-Crossing the thumb|C4 D4 E4 F4 G4 A4 B4 C5|With the right hand play C D E using 1 2 3. Slide your thumb under to F without raising your elbow.|Continue G A B C with 2 3 4 5. Descend with 5 4 3 2 1 then cross finger 3 over to E and finish 2 1.|Keep the F as soft as its neighbors for two round trips.
-Build a triad|C4 E4 G4 E4 C4|Place right fingers 1 3 5 on C E G. Play separately, then press all three together for four clicks.|Shift to F A C, then G B D. Name the lowest note before playing each shape.|Return to C without searching for individual keys.
-Two hands together|C4 D4 E4 F4 G4 F4 E4 D4|Play the example in the right hand over eight clicks. Tap the left hand only on beats 1 and 5.|Replace the taps with low C and G. Hold each bass note for four clicks. Begin at 48 BPM.|Repeat four cycles without pausing on beat 5.
-Smooth chord changes|C4 E4 G4 C4 F4 A4 B3 D4 G4 C4 E4 G4|Read each group of three as a chord. Play C E G together, then C F A. Keep the thumb on C through this change.|Move to B D G and resolve to C E G. Use 1 2 5 or 1 3 5 as comfortable. Hold each chord for four beats.|Add left-hand roots C F G C and listen for the top line G A G G.`,
-`Posture & open strings|G3 D4 A4 E5 A4 D4 G3|Find the bridge, fingerboard and chin rest. Set the bow aside. Try the shoulder position on PDF page 5 with your left hand supporting the neck. Keep your shoulders level.|Pluck the four strings from thickest to thinnest, then come back. Count four steady beats per bar. On your second pass, leave beat 4 silent and keep counting.|Find D and A without looking, then pluck G and E. Can you name each string before hearing it?
-A steady bow|D4 D4 A4 A4|Try the pencil hold on PDF page 9. Curve the thumb opposite the middle finger and let the little finger rest lightly on top. Compare your hand with the bow photos on page 18.|On D, use the middle of the bow for a short down stroke and then an up stroke. Repeat on A. Start with one beat per stroke. Then count four beats per stroke, using more bow.|Watch in a mirror. The bow should travel parallel to the bridge without drifting onto another string.
-First finger on D and A|D4 E4 D4 A4 B4 A4|With the left wrist straight, tap your index fingertip on the D string, then lift it. Pluck the open D, add the first finger for E and release back to D.|Repeat on A for B. Compare each pitch with the buttons. If the stopped note is flat, move the finger slightly toward the bridge. If sharp, move it toward the scroll.|Land on E and B three times without sliding. Keep the thumb loose throughout.
-High second finger|D4 E4 F#4 G4 A4 B4 C#5 D5|Play open D, first finger E, high second F♯ and third G. Leave a whole step between 1 and 2. The half step between 2 and 3 puts their fingertips close together.|Move the same shape to A for A, B, C♯ and D. Pluck each group separately, then play it backward. Check the top D against the open D an octave below.|Name both sharps. Can you play the two groups with the same finger spacing and a steady wrist?
-Crossing strings|D4 A4 D4 A4 D4 A4 D4|Rest the middle of the bow on D. Lower the right elbow slightly until the hair rests on A. Raise the elbow to return to D. Practice this silently first.|Play the sequence with a short stroke per note. Pause to set each new string level. As the motion gets smaller, reduce the pauses until each change lands on a click.|Make six changes without catching either neighboring string. Finish on D with the bow still parallel to the bridge.
-D major in first position|D4 E4 F#4 G4 A4 B4 C#5 D5 C#5 B4 A4 G4 F#4 E4 D4|Say the note names in time, then pluck the scale. Use open, 1, high 2, 3 on D and again on A. On the way down, prepare the third finger for G before leaving the open A.|Rehearse the bow changes in the air and then play with separate strokes. Turn around on the high D without repeating it. For a challenge, slur the first eight notes in pairs.|Keep a steady pulse through both crossings. Check the upper D against open D, then play the full round trip without the reference.`,
-`Meet the six strings|E2 A2 D3 G3 B3 E4|Rest the guitar on your thigh. The thickest string is 6 and the thinnest is 1. Leave the fretting hand off the strings.|Pluck 6 through 1 with the thumb. Let each ring for two beats and compare with its pitch. Reverse direction.|Find strings 6, 3 and 1 without looking.
-Clean fretting|E4 F4 G4 F4 E4|On the thinnest string play open E. Set the index just behind fret 1 for F, then ring finger behind fret 3 for G.|Keep fingertips curved. Reduce pressure until a buzz starts, then add just enough for a clear tone.|Repeat the five notes with no buzzing.
-E minor shape|E2 B2 E3 G3 B3 E4|Read 0 2 2 0 0 0 from thick to thin. Zero means open. Put middle and ring fingers on strings 5 and 4 at fret 2.|Pick each string separately. If G is muffled, curl the ring finger. Strum all six together once per four clicks.|Lift and rebuild the chord cleanly four times.
-Switch Em to Am|A2 E3 A3 C4 E4|From Em move the two fingers across to strings 4 and 3 at fret 2. Add index on string 2 fret 1. Skip string 6 for Am.|Play Em for four beats then Am for four. Move the pair together. Use the reference to check Am string by string.|Complete eight switches without losing the count.
-Down & up strums|E2 G3 B3 E4|Hold Em. Count 1 and 2 and 3 and 4 and. Move down on numbers and up on each and. Start on muted strings.|Sound down on 1, down-up on 2-and, down on 3, down-up on 4-and. Keep moving through silent upstrokes.|Maintain the pattern for four bars at 65 BPM.
-Fingerpicking in time|A2 G3 B3 E4 B3 G3|Hold Am. Assign thumb to string 5, index to 3, middle to 2 and ring to 1.|Pick 5 3 2 1 2 3 in two groups of three. Count ONE two three FOUR five six. Change to Em using string 6 for the bass.|Alternate chords for eight groups with a steady bass.`,
-`Breath & easy humming|C4 D4 E4 D4 C4|Stand comfortably. Take a quiet breath and release on a gentle s for four beats. Repeat twice without pushing.|Choose a comfortable pitch using the shift control. Hum the example softly on mm, one note per beat. Rest between attempts.|Finish with breath left and a relaxed jaw. Stop if uncomfortable.
-Match a single pitch|C4 E4 G4 E4 C4|Tap the first pitch and wait for silence. Imagine it, then hum it back. Replay and compare.|Repeat for each button separately. If you start below the target, glide up gently, then try starting directly on it.|Match three pitches without a searching slide.
-Even vowels|D4 E4 F#4 E4 D4|Choose a comfortable range. Sing the five notes on noo with a loose jaw and steady volume.|Repeat on nee and nah. Keep the tip of the tongue near the lower front teeth after the n.|Notice which vowel stays easiest on the highest pitch.
-Legato phrasing|C4 D4 E4 G4 F4 E4 D4 C4|Speak the count from 1 to 8 evenly. Take a quiet breath, then sing the pattern on one oo vowel.|Connect notes without restarting the breath. If needed, breathe after note four. Repeat on ah.|Keep the last two pitches clear and unhurried.
-Hear the intervals|C4 D4 C4 E4 C4 F4 C4 G4|Listen for the repeated home pitch. The outward jumps are a major second, major third, perfect fourth and perfect fifth.|Sing each pair on do–re, do–mi, do–fa and do–sol. Predict the upper sound before tapping its button.|Sing the four jumps in reverse order and verify each landing.
-Hold a harmony|E4 F4 G4 F4 E4|Learn the reference line on mi fa sol fa mi. Then learn the lower part do re mi re do by shifting the reference down four semitones for the starting pitch only, then singing a major scale up three notes and back.|Return to the original setting. Sing the lower line C D E D C while the reference plays E F G F E. Keep your own part steady.|Swap parts with a partner or play the lower line on a keyboard and sing the upper line.`
-].map(s=>s.split('\n').map(l=>l.split('|')))
-names.push('Flute')
-courses.push(`Your first clear B|B4 B4 B4|Try the headjoint alone. Rest the lip plate just below your lower lip. Form a small opening as if saying poo and direct a gentle stream across the far edge. Roll slightly until a clear sound appears.|With the flute assembled, point the tube right. Use the B fingering below. Play two counts, rest two counts. Compare with the reference only on the assembled flute.|Repeat three short clear tones. Pause if you feel lightheaded.
-B to A to G|B4 A4 G4 A4 B4|Begin with B. Add left middle finger for A and left ring finger for G. Keep the right little finger down.|Finger the sequence silently. Then play each note for two counts with a light too attack.|Repeat twice with fingers hovering close to the keys.
-Connected notes|G4 A4 B4 A4 G4|Start on G and lift the left ring finger for A while the air keeps moving. Use the tongue only on the first sound.|Slur up to B and back in one easy breath. Slow down if a finger arrives late.|Keep the air uninterrupted through all four changes.
-Light articulation|A4 A4 G4 G4 B4 B4 A4 A4|Whisper too too, letting the tongue release the air from just behind the upper teeth. Keep the jaw still.|Play each pair with two light starts. Rest after each pair, then join pairs at 60 BPM.|Make both notes in every pair equally clear.
-Bring in the right hand|G4 F4 E4 F4 G4|Keep the left hand on G. Add the right index for F, then right middle for E. Keep fingers rounded and the right little finger on the E-flat key.|Start with long tones. Use a relaxed opening and steady air. Link pairs without tonguing the second note.|Listen for a clear low E each time without jumping an octave.
-Shape a phrase|E4 F4 G4 A4 B4 A4 G4 F4 E4|Practice the first five notes slowly. Start softly and grow toward B. Rest, then learn the descent from B.|Connect the two halves using one B at the top. Count one beat per note and hold the last E for four. Breathe after B if needed.|Play twice with a gentle taper and steady pitch at the end.`.split('\n').map(l=>l.split('|')))
-names.push('Drums')
-courses.push(`Find the pulse|S - S - S - S -|Sit balanced with your feet flat and shoulders loose. Use a practice pad or tap your thigh. Let the stick rebound after each stroke.|Count “1 and 2 and 3 and 4 and”. Tap only on the numbers, alternating right, left, right, left. Keep counting through the gaps.|Loop four bars without rushing from four back to one.
-Even eighth notes|S S S S S S S S|Hold the sticks loosely and start at 50 BPM. Play right on each number and left on each “and”.|Keep both hands at the same height. After four bars, lead with the left hand instead.|Listen for eight evenly spaced taps of equal strength.
-Kick and backbeat|K - S - K - S -|Tap your bass drum pedal or right foot on beats 1 and 3. Keep your heel relaxed. Say 2 and 4 out loud.|Add the snare with your left hand on 2 and 4. Practice the foot alone again if it follows your hand.|Repeat the bar six times. Keep each snare hit halfway between the kicks.
-Your first groove|HK H HS H HK H HS H|Play all eight hi-hat strokes with your right hand. On a kit, keep the hi-hat closed with your left foot. Without a kit, tap a cushion.|Layer kick on 1 and 3, then snare on 2 and 4. Notes in the same column sound together. Start at 50 BPM.|Hold the groove for eight bars without dropping the hi-hat between beats.
-Offbeat kick|HK H HS HK H HK HS H|Keep the snare on beats 2 and 4. Count the kick on 1, the “and” after 2 and the “and” after 3.|Practice only the kick against a steady hi-hat. Leave the kick silent on 3. Add the snare once your foot feels independent.|Play four bars without moving the snare away from 2 and 4.
-A two-beat fill|HK H HS H S S T T|Play the groove for two beats. On beat 3 leave the hi-hat and play right-left on snare, then right-left on a low tom on beat 4.|Use a second cushion for the tom if needed. Loop the bar and land on kick and hi-hat together on the next 1.|Play three bars of the basic groove, then one bar with the fill. Return to the groove at the same tempo.`.split('\n').map(l=>l.split('|')))
-const lessonCount=courses.flat().length
+<link rel="stylesheet" href="reader.css?v=1150"><script src="sync.js?v=1180"></script><script>/*MEMBER_LIBRARY*/</script><script src="theory.js?v=1120"></script><script src="ink.js?v=1150"></script><script src="reader.js?v=1150"></script><script src="sound.js?v=191"></script><script src="manage.js?v=1130"></script><script src="scores.js?v=1180"></script><script src="academy.js?v=1180"></script><script src="studio.js?v=1150"></script><script src="cloud.js?v=1150"></script><script>
+const names=['Piano','Violin','Guitar','Singing','Flute','Drums']
+const {courses,study,projects,books:allowedBooks,revision:policyVersion}=window.memberLibrary
+const available=c=>courses[c]?.length===6
+const bookAllowed=id=>!allowedBooks||allowedBooks.includes(String(id))
+const lessonCount=36,assigned=courses.flat().length
 const kit={H:'Hi-hat',S:'Snare',K:'Kick',T:'Tom'}
 let drumTimer,bar
 function hit(k){
@@ -137,58 +100,23 @@ function go(h){location.hash=h}
 function listing(c){return courses[c].map(([t],i)=>`<button class="row item" onclick="go('lesson/${6*c+i}')"><small>${state.done[c*6+i]?'&#10003;':'0'+(i+1)}</small><div>${t}</div><span class=muted>${i<3?'Basics':'Technique'}</span> ›</button>`).join('')}
 function flute(){return `<details class=panel open><summary>Concert flute fingerings</summary><p>Hold the left B thumb key and right E♭ pinky key for all five notes. Read each hand from index to middle to ring finger. Filled circles mean press.</p>${['B4','A4','G4','F4','E4'].map((n,i)=>`<div style="font:17px/2 monospace">${n}　 L ${('●'.repeat(i+1)+'○○○○○').slice(0,3)}　 R ${('●'.repeat(i+1)+'○○○○○').slice(3,6)}</div>`).join('')}</details>`}
 const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1']
-const study=`0-9 0-10 0-18|Look at the hand photos. Place your right thumb on C and check the finger numbers before adding F and G. Can you find C again from a different pair of black keys?
-4-14 0-10|Compare the two hands in the C–D–E groups. Try the printed left-hand fingering first. Then extend to five keys with finger 5 on C and describe what changed.
-4-122 3-1|Locate C major in the chart. Trace just the first octave of the right-hand scale on the page. Circle the thumb crossing mentally, then play it without looking down.
-0-57 4-41|Start with the C chord illustration. Identify root, third and fifth. Play only the outer two notes, then add the missing middle note and listen to the change.
-0-29 4-24|Point to the upper and lower staves. Follow the first measure with one finger per staff. Now tap the two bass entries of the app exercise while naming the upper notes.
-4-136 0-57|Find the C chord in different positions. Say which pitch is lowest each time. Apply this to the last two chords of the lesson and identify the note that stays in place.
-8-4 8-5 8-6 5-4 5-5 5-6|Compare the two holding positions on PDF page 5. Choose the shoulder position for this drill. On page 6, find the symbols for one beat of sound and one beat of silence. Tap the pulse before you pluck.
-8-9 8-18 5-5 5-8|Compare Bow Builder One with Bow Builder Six. Find the thumb and little finger in each illustration. Use the hold your teacher has shown you, then use the whole notes in String Builder to time each stroke.
-8-8 8-11 8-12 5-10 5-12|Use the finger taps on PDF page 11 to prepare your hand. Compare the first-finger diagrams on pages 8 and 12. Cover the labels and identify which note sounds on each string.
-8-8 8-12 5-13 5-16|On the D-string diagram, trace the distance from finger 1 to 2, then 2 to 3. Repeat on the A-string diagram. Use exercise 24 to check which note is C♯.
-8-19 5-5 5-6|Study the arm levels above exercise 49. In exercises 49–51, point to every string change before playing. Say “lower” toward A and “raise” toward D. Try the changes without stopping the count.
-8-20 8-21 5-14 5-17 5-19 3-1|Use the practice routine on page 20. Trace the descending scale in exercise 62, then try the scale check in exercise 64. For the paired-bow extension, review String Builder page 19.
-6-4 6-18|Orient the diagram by the thin and thick E strings. Read the six open strings from the bottom line upward, then pluck them in that order.
-6-5 6-18|Trace open E, fret 1 and fret 3 along the top line of the C major diagram. Find the same three pitch names on another string and compare their registers.
-6-6 3-1|Find the E minor diagram and the E minor row of the chart. Pick out E, G and B on the first three frets including open strings. Which string gives the lowest root?
-6-5 6-6|Compare the red roots for A minor and E minor. Locate each open bass note. Play only the bass change twice before you add the remaining chord tones.
-6-19 6-6|Use the timing advice at the end of the book. Set a slow pulse, mute the strings and count the upstrokes aloud. Repeat on Em and keep the same hand motion.
-6-5 6-18|Read the bottom A minor diagram. Trace the pitches on strings 5, 3, 2 and 1 for your Am shape. Say the pitch names in picking order before playing.
-7-6 7-18|Read the breathing cycle on page 6 and the humming notes for warm-ups 1–4 on page 18. Release a quiet “s” for four beats. Reset, then hum the five notes at a comfortable pitch. Can you finish with breath to spare?
-7-7 0-23 3-1|Onset means the moment your voice begins. After reading page 7, play one pitch and wait for silence. Start softly on “oo”, then repeat on “mm”. Check the start of each sound against the pitch player. Which syllable lands more accurately?
-7-8 7-19 3-1|Review the vowel chart and the notes for exercises 10 and 14. Sing the pattern once on each of “ee”, “ah” and “oo”. Hold the last note steady through a vowel change. Use the chart for D major to check F♯ before transposing.
-7-20 7-14 4-22 2-20|Read the note on exercise 13. Connect the phrase on “oo”, then change to “ah” halfway through without restarting the sound. Use the dynamic control section to try a small swell and return to your starting volume.
-7-19 7-18 0-23 0-24|Try the question-and-answer idea from exercise 9. Ask “What day is it?” and sing your answer on the first two pitches. Repeat with a wider jump. Identify the step and the skip using the keyboard diagrams, then sing each without the guide.
-7-21 0-57 3-1|Read exercise 21 on listening for notes inside chords. For this simpler drill, play a C major triad, release it and hum E. Check your pitch. Now sing the lower line against the example and listen for the third between the parts.
-2-3 2-47|Compare your lip placement with the headjoint guidance, then locate B natural in the lowest row of the first fingering chart. Check the thumb key before you play.
-2-47|Read the first-octave B, A and G diagrams. Name the finger that changes at each step, then practice silently before using air.
-2-20|Find the two-note slur and the four-note slur. Play G to A in one breath, then connect four notes. Check that only the first note starts with the tongue.
-2-11 2-3|Locate the paired eighth notes. Play the app exercise once at its usual speed, then fit two light attacks into each metronome beat.
-2-47|Compare the E, F and G diagrams in the same row. Cover the printed names and try to identify each by the right-hand fingers alone.
-2-19 2-20|Try a sustained tone from the warm-up page. Keep that same air flow through the climb to B, then follow one long imaginary slur back down.
-1-4 1-11|Check your grip against the illustrations. Count one bar from the snare page aloud before tapping it. Leave space between strokes for the rebound.
-1-10 1-11|Find the quarter note and eighth note values. Play four even taps, then eight in the same amount of time. Keep your foot on the four main beats.
-1-17 1-18|Compare exercises 5.2 and 5.3. Identify the hand that plays beats 2 and 4. Remove the hi-hat and combine the remaining kick and snare parts.
-1-18|Play exercise 5.4 with four hi-hat taps. Then add the four offbeat taps to match the app. Check that the bass drum and snare stay in place.
-1-20|Find variation 7.3. Point to each low notehead and count its position aloud. Compare your count to the kick row, then play along for four loops.
-1-22 1-23|Look at where the groove gives way to a fill. Count the transition aloud. Move the last two strokes to the tom and listen for a precise return to beat one.`.split('\n').map(s=>{let [refs,prompt]=s.split('|');return [refs.split(' '),prompt]})
 const embedded=document.getElementById('privatePages')
 let scans=embedded?JSON.parse(embedded.textContent):null
 const allRefs=[...new Set(study.flatMap(s=>s[0]))]
 function pageTitle(key){let [i,n]=key.split('-');return titles[i]+' · PDF p. '+n}
 function bookPanel(id){
- let [keys,task]=study[id]
+ let [keys,task]=study[id];if(!keys.length)return ""
  return `<section class="panel reading"><small>Book practice${id>=18&&id<24?' · Voice Lessons Handbook':id>=6&&id<12?' · Essential Elements 2000':''}</small><p>${task}</p>
  ${keys.map(k=>`<button class=ref data-ref="${k}" onclick="readPage('${k}')">${pageTitle(k)} <span>›</span></button>`).join('')}
  ${keys.every(k=>scans?.[k]||hasBook(k.split('-')[0]))?'':'<div id=setupBooks><p class=muted>Find references and optional offline pages in Books.</p><button class=outline onclick="go(\'books\')">View books</button></div>'}</section>`
 }
 function shelf(){
- return `<div class=lesson><h1>Practice books</h1><p>Nine references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>${cloudPanel()}
+ return `<div class=lesson><h1>Practice books</h1><p>Assigned references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>${cloudPanel()}
  <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${!embedded&&!scans['8-4']?'<p>For the new violin pages, import the updated private edition or add the violin book to Cloud books.</p><input type=file accept=".html" style="max-width:100%" aria-label="Update private pages" onchange="importPages(this.files[0])">':''}${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Optional offline pages</h3><p>Select your Cadence private HTML file to load the reference pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
- ${titles.map((t,i)=>`<details class=panel><summary><b>${t}</b></summary>${study.map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[Math.floor(j/6)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[Math.floor(j/6)][j%6][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
+ ${titles.map((t,i)=>!bookAllowed(i)?'':`<details class=panel><summary><b>${t}</b></summary>${study.map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[Math.floor(j/6)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[Math.floor(j/6)][j%6][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
 }
 async function readPage(k){
+ if(!bookAllowed(k.split('-')[0]))return
  if(typeof pendingCatalog!=='undefined'&&pendingCatalog&&!scans?.[k]){
   const start=location.hash
   await pendingCatalog
@@ -258,17 +186,22 @@ leaveScores()
 stopLab()
 if(modal.open)modal.close()
 stop();endDrone();resetEar();shift=0
-let [page,v]=location.hash.slice(1).split('/'),id=Number(v)||0,c=Math.floor(id/6),i=id%6,total=Object.keys(state.done).length,last=state.last,lc=Math.floor(last/6)
+let [page,v]=location.hash.slice(1).split('/'),id=Number(v)||0,c=Math.floor(id/6),i=id%6,total=Object.keys(state.done).filter(n=>available(Math.floor(n/6))).length,last=state.last,lc=Math.floor(last/6)
 if(!Number.isInteger(id)||id<0||id>=lessonCount||page==='course'&&id>=names.length){go('studio');return}
 $('nav').innerHTML=labels.map((n,j)=>`<button class="${j===(page==='scores'?4:page==='books'?3:page==='progress'?2:['course','lesson','lessons','academy'].includes(page)?1:0)?'active':''}" onclick="go('${j===4?"scores":n.toLowerCase()}')">${n}</button>`).join('')
-let cards=`<div class=grid>${names.map(card).join('')}</div>`
+if(!available(lc)){lc=Math.max(0,courses.findIndex(x=>x.length));last=lc*6}
+const requested=page==='course'?id:page==='lesson'?c:page==='academy'?Math.floor(id/4):null
+if(requested!==null&&!available(requested)){
+ main.innerHTML='<h1>Course unavailable</h1><p>Ask your teacher for access.</p><button class=primary onclick="go(\'lessons\')">My courses</button>';return
+}
+let cards=assigned?`<div class=grid>${names.map((n,i)=>available(i)?card(n,i):'').join('')}</div>`:'<p>No courses assigned yet.</p>'
 if(page==='academy'&&id<24){main.innerHTML=academy(id);$('#work').value=recordFor(id).work||'';$('#interpret').value=recordFor(id).notes||''}
 else if(page==='scores'){main.innerHTML=scorePage(v);loadScores()}
 else if(page==='books')main.innerHTML=shelf()
 else if(page==='lessons')main.innerHTML='<h1>Lessons</h1><p>Choose a course and start at any lesson.</p>'+cards
 else if(page==='progress'){
-main.innerHTML=`<h1>Progress</h1><p>${total} of ${lessonCount} lessons complete</p>${workspaceSync.panel()}${cards}${transcript()}<h2 class=heading>Practice journal</h2><section></section>`
-let ids=seq(lessonCount).filter(k=>state.done[k]||state.notes[k]||state.reviews?.[k]?.length)
+main.innerHTML=`<h1>Progress</h1><p>${total} of ${assigned} lessons complete</p>${workspaceSync.panel()}${cards}${transcript()}<h2 class=heading>Practice journal</h2><section></section>`
+let ids=seq(lessonCount).filter(k=>available(Math.floor(k/6))&&(state.done[k]||state.notes[k]||state.reviews?.[k]?.length))
 $('section').innerHTML=ids.map(k=>`<button class=item onclick="go('lesson/${k}')">${names[Math.floor(k/6)]} · ${courses[Math.floor(k/6)][k%6][0]} ${state.done[k]?'&#10003; '+state.done[k]:''}<div class=muted style="white-space:pre-wrap;overflow-wrap:anywhere" id="j${k}"></div></button>`).join('')||'<p>Complete a lesson or write a practice note to see it here.</p>'
 ids.forEach(k=>$('#j'+k).textContent=[state.notes[k],lastReview(k)].filter(Boolean).join('\n'))
 }
@@ -280,7 +213,8 @@ main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')"
 $('textarea').value=state.notes[id]||''
 if(c!==5){window.pattern=notes.split(' ');drawNotes()}
 }
-else main.innerHTML=`<div class=hero>${wave()}<div class=copy><small>♪　 Your practice room</small><h1>${state.started?'Welcome back.':'Ready to practice?'}</h1><p>${state.started?names[lc]+' · '+courses[lc][last%6][0]:'Six courses, one place to grow as a musician.'}</p><button onclick="go('lesson/${last}')">▶　${state.started?'Resume lesson':'Start piano lesson'}</button></div></div>${termLink(lc)}<div class="row heading"><h2>My courses</h2><span class=muted>${total} / ${lessonCount} lessons complete</span></div>${cards}<h2 class=heading>Practice tools</h2>${toolkit()}${theoryPanel(lc)}`
+else if(!assigned)main.innerHTML='<h1>My studio</h1>'+cards+'<h2>Practice tools</h2>'+toolkit()
+else main.innerHTML=`<div class=hero>${wave()}<div class=copy><small>♪　 Your practice room</small><h1>${state.started?'Welcome back.':'Ready to practice?'}</h1><p>${state.started?names[lc]+' · '+courses[lc][last%6][0]:'Choose a course to begin.'}</p><button onclick="go('lesson/${last}')">▶　${state.started?'Resume lesson':'Start '+names[lc]+' lesson'}</button></div></div>${termLink(lc)}<div class="row heading"><h2>My courses</h2><span class=muted>${total} / ${assigned} lessons complete</span></div>${cards}<h2 class=heading>Practice tools</h2>${toolkit()}${theoryPanel(lc)}`
 workspaceSync.paint();setupTheory();window.scrollTo(0,0)
 }
 function complete(k){logActivity(names[Math.floor(k/6)]+' · '+courses[Math.floor(k/6)][k%6][0]+(state.done[k]?' · Reopened':' · Completed'));if(state.done[k])delete state.done[k];else state.done[k]=new Date().toLocaleDateString('en-GB');save();let y=scrollY;render();scrollTo(0,y)}

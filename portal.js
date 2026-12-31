@@ -1,6 +1,6 @@
 export function portal(mode,mail=false){
  return `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cadence · Access</title>
- <style>*{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#193e34;font:16px/1.55 system-ui}main{width:min(92%,${mode==='dashboard'?840:460}px);margin:6vh auto}h1,.logo{font:36px Georgia;margin:12px 0}.logo{font-size:25px;font-weight:bold}section,article{background:white;border:1px solid #dedfd6;border-radius:18px;padding:clamp(15px,4vw,28px);margin:16px 0;overflow-wrap:anywhere}input,textarea,button{font:inherit;border-radius:10px;padding:12px}input,textarea{width:100%;border:1px solid #bdc9c1;margin:5px 0 16px}button{border:0;background:#194d40;color:white;cursor:pointer;margin:4px 5px 4px 0}button:disabled{opacity:.5}.alt{background:#e7eee8;color:#194d40}a{color:#194d40}small,summary{display:block;color:#576c63}summary{cursor:pointer;text-decoration:underline}#msg{color:#913e23}h3{margin:4px 0}label{display:block}p{margin:12px 0}details{margin-top:12px}#users{background:none;border:none;padding:0}#tabs{display:flex;flex-wrap:wrap;gap:5px}#tabs button,article button{font-size:14px;padding:11px;margin:4px 3px 4px 0}article small{margin:8px 0}article p{margin:3px 0}.record{border-top:1px solid #dddcd3;margin-top:18px;padding-top:16px}.course{display:grid;grid-template-columns:85px 1fr 35px;gap:10px;align-items:center;text-decoration:none}.course progress{width:100%;accent-color:#256550}.record details{border-bottom:1px solid #ecebe4;padding-bottom:10px}.record summary{font-weight:600}.record input{margin-top:12px}@media(max-width:490px){#tabs{display:grid;grid-template-columns:1fr 1fr}main{margin-top:24px}} </style>
+ <style>*{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#193e34;font:16px/1.55 system-ui}main{width:min(92%,${mode==='dashboard'?840:460}px);margin:6vh auto}h1,.logo{font:36px Georgia;margin:12px 0}.logo{font-size:25px;font-weight:bold}section,article{background:white;border:1px solid #dedfd6;border-radius:18px;padding:clamp(15px,4vw,28px);margin:16px 0;overflow-wrap:anywhere}input,textarea,button{font:inherit;border-radius:10px;padding:12px}input,textarea{width:100%;border:1px solid #bdc9c1;margin:5px 0 16px}button{border:0;background:#194d40;color:white;cursor:pointer;margin:4px 5px 4px 0}button:disabled{opacity:.5}.alt{background:#e7eee8;color:#194d40}a{color:#194d40}small,summary{display:block;color:#576c63}summary{cursor:pointer;text-decoration:underline}#msg{color:#913e23}h3{margin:4px 0}label{display:block}p{margin:12px 0}details{margin-top:12px}#users{background:none;border:none;padding:0}#tabs{display:flex;flex-wrap:wrap;gap:5px}#tabs button,article button{font-size:14px;padding:11px;margin:4px 3px 4px 0}article small{margin:8px 0}article p{margin:3px 0}.record{border-top:1px solid #dddcd3;margin-top:18px;padding-top:16px}.course{display:grid;grid-template-columns:85px 1fr 35px;gap:10px;align-items:center;text-decoration:none}.course progress{width:100%;accent-color:#256550}.record details{border-bottom:1px solid #ecebe4;padding-bottom:10px}.record summary{font-weight:600}.record input{margin-top:12px}@media(max-width:490px){#tabs{display:grid;grid-template-columns:1fr 1fr}main{margin-top:24px}} .permissions select{width:100%;font:inherit;padding:8px;border:1px solid #ccc;border-radius:9px;background:white}.permissions input[type=checkbox]{width:auto;margin-right:10px;accent-color:#174838}.permissions label{display:block;padding:6px 0}.permissions details{padding:10px 0;border-bottom:1px solid #ddd}.permissions summary{cursor:pointer;font-weight:600}.permissions section{max-height:240px;overflow:auto}</style>
  <main><div class=logo>♫ Cadence</div><div id=app></div><p id=msg role=status></p></main>
  <script>(${client})('${mode}',${mail})</script></html>`
 }
@@ -102,6 +102,49 @@ const client=String.raw`function client(mode,mail){
   }
   container.append(details)
  }
+ async function editPermissions(user,box){
+  async function list(key){
+   const r=await fetch('/api/'+key)
+   if(!r.ok)throw Error('Unable to load '+key)
+   return (await r.json()).books
+  }
+  const [{policy,revision},books,scores]=await Promise.all([post('permissions',{id:user.id}),list('books'),list('scores')])
+  const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1']
+  const refs=new Map(titles.map((name,i)=>[String(i),name]))
+  for(const b of books)if(!refs.has(b.id))refs.set(b.id,b.name)
+  box.replaceChildren(node('h3','Student access'),node('small','All includes future additions. Selected only with no checks blocks the category.'))
+  const read={}
+  function group(key,title,items){
+   const panel=node('details',''),summary=node('summary',''),mode=node('select',''),choices=node('div',''),rows=node('section','')
+   mode.setAttribute('aria-label',title)
+   mode.add(new Option('All including future','all'));mode.add(new Option('Selected only','selected'))
+   mode.value=policy[key]?'selected':'all'
+   const checks=items.map(([id,name])=>{
+    const label=node('label',''),input=node('input','')
+    input.type='checkbox';input.value=id;input.checked=!policy[key]||policy[key].includes(id)
+    label.append(input,name);rows.append(label);return input
+   })
+   read[key]=()=>mode.value==='all'?null:checks.filter(x=>x.checked).map(x=>x.value)
+   function update(){
+    choices.hidden=mode.value==='all'
+    summary.textContent=title+' · '+(choices.hidden?'All':read[key]().length+' of '+checks.length)
+   }
+   mode.onchange=rows.onchange=update
+   for(const flag of [true,false])choices.append(button(flag?'Select all':'Clear',()=>{checks.forEach(x=>x.checked=flag);update()},true))
+   if(!checks.length)rows.textContent='No items yet.'
+   choices.append(rows);panel.append(summary,mode,choices);box.append(panel);update()
+  }
+  group('courses','Courses',instruments.map((n,i)=>[String(i),n]))
+  group('books','Books',[...refs])
+  group('scores','Shared scores',scores.map(b=>{
+   try{return [b.id,JSON.parse(decodeURIComponent(b.name)).title||b.name]}catch{return [b.id,b.name]}
+  }))
+  box.append(button('Save access',async()=>{
+   await post('savePermissions',{id:user.id,revision,policy:Object.fromEntries(Object.entries(read).map(([k,get])=>[k,get()]))})
+   box.replaceChildren(node('strong','Access saved.'))
+  }))
+  box.hidden=false
+ }
  async function profile(user,box){
   box.hidden=!box.hidden
   if(box.hidden)return
@@ -156,7 +199,13 @@ const client=String.raw`function client(mode,mail){
     await profile(user,box);toggle.textContent=box.hidden?'View profile':'Close profile'
     toggle.setAttribute('aria-expanded',String(!box.hidden))
    },true)
-   card.append(toggle)
+   const editor=node('div','','record permissions');editor.hidden=true
+   const accessBtn=button('Access',async()=>{
+    if(editor.hidden||!editor.querySelector('details'))await editPermissions(user,editor)
+    else editor.hidden=true
+    accessBtn.setAttribute('aria-expanded',String(!editor.hidden))
+   },true)
+   card.append(toggle,accessBtn)
    function action(label,path,slot){
     return button(label,async()=>{
      if(!confirm(label+' for '+user.name+'?'))return
@@ -190,7 +239,7 @@ const client=String.raw`function client(mode,mail){
     const field=document.createElement('textarea')
     field.readOnly=true;field.value=result.code;label.append(field);card.append(label);field.select()
    },true))
-   card.append(box);list.append(card)
+   card.append(box,editor);list.append(card)
   }
  }
  async function refresh(){

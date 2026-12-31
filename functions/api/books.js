@@ -8,12 +8,14 @@ function restricted(o){
  const access=o.customMetadata?.access
  return access?access!=='public':o.key.startsWith('scores/private/')
 }
-export async function onRequest({request:r,env}) {
+export async function onRequest({request:r,env,policy={}}) {
  const bucket=env.BOOKS, secret=env.BOOKS_KEY
  if(!bucket)return fail('Book storage is unavailable.',503)
  const u=new URL(r.url),id=u.searchParams.get('id')
  const privateScore=u.pathname==='/api/private-scores'
  const score=privateScore||u.pathname==='/api/scores'
+ const assigned=score?policy.scores:policy.books
+ if(id!==null&&assigned&&!assigned.includes(id))return fail("Not assigned.",403)
  const prefix=score?(privateScore?'scores/private/':'scores/public/'):'cadence/v1/'
  if(privateScore||r.method!=='GET'||u.searchParams.has('manage')||r.headers.has('Authorization')){
   if(!secret||secret.length<32)return fail('Configure BOOKS_KEY to manage uploads.',503)
@@ -29,6 +31,7 @@ export async function onRequest({request:r,env}) {
     for(const o of page.objects){
      if(score&&(!/^scores\/(private|public)\/[a-f0-9]{32}\.pdf$/.test(o.key)||restricted(o)!==privateScore))continue
      const token=o.key.split('/').pop().slice(0,-4)
+     if(assigned&&!assigned.includes(token))continue
      if(valid(token)&&o.key.endsWith('.pdf'))books.push({id:token,size:o.size,name:o.customMetadata?.name||'PDF',etag:o.httpEtag,revision:o.version})
     }
     cursor=page.truncated?page.cursor:undefined
@@ -85,7 +88,7 @@ export async function onRequest({request:r,env}) {
    await obj.body.cancel()
    return fail('Book updated. Refresh your library.',409)
   }
-  const h={...base,'Cache-Control':score?'private, no-store':version?'public, max-age=86400, immutable, no-transform':'no-cache, no-transform','Content-Type':'application/pdf','Content-Disposition':'attachment; filename="book.pdf"','Accept-Ranges':'bytes','ETag':obj.httpEtag,'Content-Length':String(obj.size)}
+  const h={...base,'Cache-Control':'private, no-store, no-transform','Content-Type':'application/pdf','Content-Disposition':'attachment; filename="book.pdf"','Accept-Ranges':'bytes','ETag':obj.httpEtag,'Content-Length':String(obj.size)}
   if(range&&obj.range){
    const {offset,length}=obj.range
    h['Content-Range']='bytes '+offset+'-'+(offset+length-1)+'/'+obj.size
@@ -95,4 +98,5 @@ export async function onRequest({request:r,env}) {
   return new Response(obj.body,{headers:h})
  }catch(e){return String(e).includes('10039')?fail('Invalid byte range.',416):fail('R2 operation failed. Check the binding and try again.',502)}
 }
+
 

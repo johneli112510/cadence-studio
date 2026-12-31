@@ -47,7 +47,7 @@ function scorePage(v){
 function recommendations(c,l){
  return [...names,parts[1],parts[2]].map((name,i)=>{
   const voice=i>=6?i-5:0,j=voice?3:i
-  if(c>=0&&c!==j)return ''
+  if(!available(j)||c>=0&&c!==j)return ''
   return `<details><summary>${name}</summary>${(voice?voicePicks[voice]:picks[j]).map((x,k)=>l>=0&&k!==l?'':`<p><b>${levels[k]}</b> · ${x}<br><button class=outline onclick="assignPiece(${4*j+k},-1,${voice})">Assign to semester →</button></p>`).join('')}</details>`
  }).join('')
 }
@@ -88,7 +88,7 @@ function drawScores(){
   list.insertAdjacentHTML('beforeend',`<section class=panel id=piece${i}><small>${b.private?'Owner only':'Members'} · ${names[b.course]} · ${levels[b.level]}</small><h2>${safeName(b.title)}</h2>
   <p>${safeName(b.composer)} · ${periods[b.period]||''} · ${styles[b.style]||''} ${b.course===3?parts[b.part]||'':''}</p>
   ${recordFor(4*b.course+b.level).scoreId===b.id?'<p>✓ Assigned to semester</p>':''}
-  <button class=primary onclick="openScore(${i})">Read score</button>${readingPosition(b,true)>1&&r.page?`<button onclick="openPDF(scores[${i}].id,0,scores[${i}])">Resume p. ${readingPosition(b,true)}</button>`:''}<button onclick="assignPiece(${4*b.course+b.level},${i})">Assign to semester</button>
+  <button class=primary onclick="openScore(${i})">Read score</button>${readingPosition(b,true)>1&&r.page?`<button onclick="openPDF(scores[${i}].id,0,scores[${i}])">Resume p. ${readingPosition(b,true)}</button>`:''}${available(b.course)?`<button onclick="assignPiece(${4*b.course+b.level},${i})">Assign to semester</button>`:''}
   <div class=filters><label>Start page<input data-field=page type=number min=1 max="${Number(b.pages)}"></label><label>End page<input data-field=end type=number min=1 max="${Number(b.pages)}"></label><label>Measures<input data-field=bars placeholder="12–24"></label><label>Target BPM<input data-field=bpm type=number min=40 max=200></label></div>
   <button onclick="setPracticeTempo(Math.min(200,Math.max(40,+practice(${i}).bpm||60)))">Start metronome</button>
   <label>Status<select onchange="editScore(${i},'stage',+this.value);drawScores()">${stages.map((x,j)=>`<option value="${j}" ${r.stage===j?'selected':''}>${x}</option>`).join('')}</select></label>

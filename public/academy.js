@@ -1,12 +1,4 @@
 const levels=['Beginner','Intermediate','Advanced','Performance']
-const projects=[
- ['Play a five-note melody with each hand separately. Listen for a thumb accent.','Harmonize a melody with I, IV and V. Keep the top note audible when the bass changes.','Divide a two-voice passage between hands. Play each line alone, then switch which voice projects every four bars.','Pair a contrapuntal piece with a lyrical one. Plan pedal changes by ear and rehearse starting from three interior cadences.'],
- ['Alternate four-beat bows on D and A. Prepare the elbow before each crossing.','Play a D major phrase twice, first in separate bows and then two notes per bow. Check the third finger against the lower open string.','On A, shift first finger from B to D and back. Compare D with the open D an octave below. Place the shift inside a slurred phrase.','Pair a sustained movement with a dance. Mark bow distribution, test each shift slowly and rehearse the transition between pieces.'],
- ['Pick the open strings evenly. Fret Em and test each string for clarity.','Move between Em and Am while keeping the thumb on a steady bass pulse. Let the upper notes ring.','Take a fingerstyle phrase and sustain the melody across a bass change. Isolate common fingers before restoring the rhythm.','Pair a chordal arrangement with a contrapuntal study. Balance melody and bass in a recording from across the room.'],
- ['Hum a short phrase, then repeat on one easy vowel in a comfortable key.','Speak the text in rhythm. Sing on one vowel, then restore consonants without shortening the vowels.','Sing a harmony line against a partner or drone. Re-enter after two silent bars and verify the pitch.','Prepare two contrasting songs in comfortable keys. Mark a change of intention in each text and rehearse the spoken introduction and first breath.'],
- ['Sustain B, A and G separately. Keep the sound centered through the release.','Slur G to E through F, then tongue the same passage. Match the air and volume across finger changes.','Play a scale in groups of four with changing slur patterns. Check pitch at soft and full dynamics with the tuner below.','Pair a slow cantabile passage with an articulated study. Rehearse breaths at phrase boundaries and check attacks after rests.'],
- ['Alternate hands on a pad. Count eighth notes aloud while playing only the numbered beats.','Play three bars of groove and one bar of fill. Keep the hi-hat even on re-entry.','Keep the backbeat on two and four. Move a single kick through each offbeat in successive bars, then play four bars with the click muted.','Prepare two contrasting grooves. Lead a count-in, cue a stop, play an eight-bar solo and bring the groove back at the opening tempo.']
-]
 const repertoire=[
  'Choose four bars or a short exercise. Mark the starting position and count aloud before playing twice.',
  'Choose eight bars. Mark two phrases, isolate the join and perform both without stopping.',
@@ -27,7 +19,7 @@ function termLink(c){
  return `<div class=term><small>Music academy · ${names[c]}</small><p>${levels[n%4]} · Semester ${n%4+1} of 4</p><button onclick="go('academy/${n}')">Open semester →</button></div>`
 }
 function transcript(){
- return '<h2>Academy record</h2>'+names.map((name,c)=>`<button class=item onclick="go('academy/${nextTerm(c)}')">${name} · ${levels.filter((_,i)=>recordFor(4*c+i).passed).length}/4 juries passed →</button>`).join('')
+ return '<h2>Academy record</h2>'+names.map((name,c)=>!available(c)?'':`<button class=item onclick="go('academy/${nextTerm(c)}')">${name} · ${levels.filter((_,i)=>recordFor(4*c+i).passed).length}/4 juries passed →</button>`).join('')
 }
 function academy(n){
  const c=n>>2,l=n%4,r=recordFor(n),id=c*6+[0,2,4,5][l],keys=study[id][0]
