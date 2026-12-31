@@ -32,7 +32,7 @@ async function session(r,env){
  const digest=await hash(token[2]),slot=record.user.sessions.find(s=>active(s)&&s.hash===digest)
  if(!slot)return null
  if(id==='owner'&&(!env.BOOKS_KEY||slot.binding!==await hash(env.BOOKS_KEY)))return null
- return {id,slot,policy:record.user.policy||{},revision:record.user.policyVersion||''}
+ return {id,slot,name:record.user.name,policy:record.user.policy||{},revision:record.user.policyVersion||''}
 }
 async function throttle(r,bucket,action,max){
  const ip=r.headers.get('CF-Connecting-IP')||'local'

@@ -220,6 +220,12 @@ if(!owner&&['','studio','progress'].includes(page)){
  link.className='outline';link.textContent='My assignments';link.onclick=()=>window.openPractice()
  link.style.margin='12px 0'
  main.firstElementChild.after(link)
+ if(page==='progress'){
+  const report=document.createElement('button')
+  report.className='outline';report.textContent='Performance report'
+  report.onclick=()=>window.openPractice(undefined,undefined,true)
+  link.after(document.createTextNode(' '),report)
+ }
 }
 workspaceSync.paint();setupTheory();window.scrollTo(0,0)
 }

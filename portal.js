@@ -153,6 +153,7 @@ const client=String.raw`function client(mode,mail){
   try{
    const {report,events}=await post('profile',{id:user.id})
    box.replaceChildren()
+   if(user.status==='approved')box.append(button('Performance report',()=>window.openPractice(user.id,user.name,true),true))
    if(report){
     const count=report.courses.reduce((n,c)=>n+c.done.length,0)
     const passed=report.courses.reduce((n,c)=>n+c.passed.length,0)

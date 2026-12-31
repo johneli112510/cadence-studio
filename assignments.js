@@ -54,7 +54,7 @@ export async function assignments(bucket,who,b,read,json,error,upload){
  if(teacher&&(await read(bucket,id))?.user.status!=='approved')return error('Choose an approved student.',403)
  const key='practice/v1/'+id,obj=await bucket.get(key)
  const items=obj?await obj.json():[],now=Date.now(),today=day(now)
- const result=()=>json({items,today})
+ const result=()=>json({items,today,learner:who.name})
  if(b.op==='list')return result()
  const item=items.find(x=>x.id===b.task)
  const note=clean(b.note,1200)
@@ -92,7 +92,7 @@ export async function assignments(bucket,who,b,read,json,error,upload){
 }
 
 // Embedded in both signed-in pages. User content always goes through textContent.
-export const openPractice=String.raw`function openPractice(student,name){
+export const openPractice=String.raw`function openPractice(student,name,report=false){
  const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n}
  const box=el('dialog'),body=el('div'),message=el('p'),bar=el('div')
  box.className='practiceBoard'
@@ -101,7 +101,7 @@ export const openPractice=String.raw`function openPractice(student,name){
   const b=el('button',title);b.type='button';b.onclick=fn;if(alt)b.className='alt';return b
  }
  bar.className='topline'
- bar.append(el('strong',student?'Assignments · '+name:'My assignments'),button('Close',()=>box.close(),true))
+ bar.append(el('strong',report?'Performance report':student?'Assignments · '+name:'My assignments'),button('Close',()=>box.close(),true))
  message.setAttribute('role','status')
  box.append(style,bar,message,body);document.body.append(box)
  const criteria=['Tone and control','Rhythm and pulse','Accuracy','Expression and phrasing']
@@ -133,8 +133,84 @@ export const openPractice=String.raw`function openPractice(student,name){
   n.maxLength=type==='text'?90:1200
   label.append(n);parent.append(label);return n
  }
- function draw({items,today}){
+ function performanceReport(items,today,learner){
+  const history=[],latest=[]
+  for(const task of items){
+   const rows=task.history.filter(h=>h.grades).map(h=>({...h,title:task.title,total:h.grades.reduce((a,b)=>a+b,0)}))
+   history.push(...rows)
+   if(rows.length)latest.push(rows.at(-1))
+  }
+  history.sort((a,b)=>a.at-b.at)
+  const sheet=el('div');sheet.className='cadenceSheet'
+  const css=el('style',[
+   '.cadenceSheet{font:16px/1.45 system-ui;color:#163f35;overflow-wrap:anywhere;text-align:left}',
+   '.cadenceSheet h2{font:normal 26px Georgia;margin:8px 0}.cadenceSheet h3{font:bold 17px system-ui;margin:20px 0 7px;break-after:avoid}',
+   '.cadenceSheet small{display:block;color:#506960;font:14px/1.5 system-ui;letter-spacing:0;text-transform:none}',
+   '.cadenceSheet p{margin:6px 0 12px;white-space:pre-wrap}.cadenceSheet .datum{break-inside:avoid;margin:9px 0}',
+   '.cadenceSheet .track{height:9px;background:#e3e8e1;border-radius:6px;overflow:hidden;margin-top:4px;print-color-adjust:exact}',
+   '.cadenceSheet .fill{background:#256853;height:100%}.cadenceSheet .metric{display:flex;gap:10px;justify-content:space-between}.cadenceSheet b{white-space:nowrap}',
+   'body>.cadenceSheet{display:none}',
+   '@media print{body:has(>.cadenceSheet)>:not(.cadenceSheet){display:none!important}body>.cadenceSheet{display:block;font-size:11pt}body:has(>.cadenceSheet){background:white!important;margin:0!important;padding:0!important;overflow:visible!important}dialog.practiceBoard::backdrop{display:none}}'
+  ].join(''))
+  box.append(css)
+  function datum(label,value,max,digits=0){
+   const row=el('div'),line=el('div'),track=el('div'),fill=el('div')
+   row.className='datum';line.className='metric';track.className='track';fill.className='fill'
+   line.append(el('span',label),el('b',value.toFixed(digits)+' / '+max))
+   fill.style.width=value/max*100+'%';track.append(fill);row.append(line,track);sheet.append(row)
+  }
+  const completed=items.filter(t=>t.status==='Completed').length
+  sheet.append(el('small','CADENCE  ·  '+date(today)),el('h2',learner||'Student progress'),el('small',completed+' of '+items.length+' assignments completed · '+history.length+' graded attempts'))
+  const pending=items.filter(t=>['Revise','Assigned'].includes(t.status)).sort((a,b)=>a.due.localeCompare(b.due))
+  const recent=history.at(-1)
+  if(latest.length){
+   const avg=latest.reduce((a,h)=>a+h.total,0)/latest.length
+   sheet.append(el('h3','Average · '+avg.toFixed(1)+' / 20'),el('small','Latest grade per assignment. Ungraded work is excluded.'))
+   const sums=criteria.map((_,i)=>latest.reduce((a,h)=>a+h.grades[i],0))
+   const low=Math.min(...sums),high=Math.max(...sums)
+   const labels=v=>criteria.filter((_,i)=>sums[i]===v).join(', ')
+   sums.forEach((s,i)=>datum(criteria[i],s/latest.length,5,1))
+   if(high===low)sheet.append(el('p','All four criteria are evenly matched.'))
+   else sheet.append(el('p','Strongest · '+labels(high)),el('p','Practice focus · '+labels(low)))
+   const drills=[
+    'Repeat one short phrase at three volumes. Listen for a clear start, steady sound and controlled release.',
+    'Clap the rhythm over a slow pulse. Perform it twice at that tempo before adding 4 bpm.',
+    'Isolate two difficult beats. Practise slowly until three clean repetitions, then add the surrounding beats.',
+    'Mark the high point of one phrase. Perform it twice with different dynamics and compare the shape.'
+   ]
+   const focus=sums.map((s,i)=>s===low?i:-1).filter(i=>i>=0)
+   sheet.append(el('h3','This week · three 15-minute sessions'),el('small','Suggested from your rubric scores. Use '+(pending[0]||recent).title+'.'))
+   for(let i=0;i<2;i++){
+    const k=focus[i%focus.length]
+    sheet.append(el('p','Session '+(i+1)+' · '+(i&&focus.length===1?'Repeat the exercise on a second phrase and compare both takes.':drills[k])))
+   }
+   sheet.append(el('p','Session 3 · Record one uninterrupted take. Compare it with the teacher’s feedback and write down one change you can hear.'))
+   sheet.append(el('h3','Latest graded feedback'),el('small',recent.title),el('p',recent.note))
+   sheet.append(el('h3','Grade history'),el('small','Every graded attempt, oldest first.'))
+   for(const h of history)datum(new Date(h.at).toLocaleDateString('en-GB',{timeZone:'Asia/Dubai'})+' · '+h.title+' · '+h.status,h.total,20)
+  }else{
+   sheet.append(el('h3','No grades yet'),el('p','Your chart and rubric scores will appear after your teacher grades a submission.'),
+    el('h3','This week'),el('p',pending.length?'Practise '+pending[0].title+' slowly. Record one take, listen back and submit your observations.':'Choose a short passage from your lessons. Record a first take and repeat it later this week at the same tempo.'))
+  }
+  if(pending.length){
+   sheet.append(el('h3','Open assignments'))
+   for(const t of pending)sheet.append(el('p',t.title+' · '+t.status+' · '+(t.due<today?'Overdue ':'Due ')+date(t.due)))
+  }
+  const copy=sheet.cloneNode(true)
+  function printStart(){document.body.append(copy)}
+  function printEnd(){copy.remove()}
+  window.addEventListener('beforeprint',printStart)
+  window.addEventListener('afterprint',printEnd)
+  cleanup.push(()=>{
+   printEnd()
+   window.removeEventListener('beforeprint',printStart)
+   window.removeEventListener('afterprint',printEnd)
+  })
+  body.replaceChildren(button('Print report',()=>window.print(),true),sheet)
+ }
+ function draw({items,today,learner}){
   release()
+  if(report)return performanceReport(items,today,name||learner)
   body.replaceChildren(el('small','Deadlines are at the end of the day in Dubai.'))
   if(student){
    const d=el('details');d.open=!items.length;d.append(el('summary','New assignment'))
