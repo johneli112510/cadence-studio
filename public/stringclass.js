@@ -1,11 +1,3 @@
-function bowedArt(c){
- return `<svg width="100%" height="100%" viewBox="0 0 240 100" aria-hidden="true"><g transform="translate(${c===7?'63 50) rotate(66) scale(.78':'110 48) rotate(12) scale(.95'})">
- <path d="M0 -18C-14 -26 -23 -11 -14 -5Q-8 3 -21 8C-37 39 -10 41 0 39C10 41 37 39 21 8Q8 3 14 -5C23 -11 14 -26 0 -18" fill="#d88b4c" stroke="#ffd499" stroke-width="2"/>
- <path d="M-3 -46H3L5 6H-5Z M-5 23H5L2 39H-2Z" fill="#34201a"/><circle cy="-46" r="4" fill="#ffd499"/>
- <path d="M-8 15H8 M-2 -44V24 M2 -44V24 M-38 26L45 -23" stroke="#fff0ce" stroke-width="1.6"/>
- <path d="M-11 8q5 -6 2 3t-3 9M11 8q-5 -6 -2 3t3 9" fill="none" stroke="#392315" stroke-width="2"/>
- ${c===8?'<path d="M0 39V58" stroke="white"/>':''}</g></svg>`
-}
 function bowedPage(c,id){
  const instrument=courseNames[c],slot=c+4,viola=c===7
  if(id===undefined){
