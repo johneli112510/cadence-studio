@@ -19,7 +19,7 @@ function termLink(c){
  return `<div class=term><small>Music academy · ${names[c]}</small><p>${levels[n%4]} · Semester ${n%4+1} of 4</p><button onclick="go('academy/${n}')">Open semester →</button></div>`
 }
 function transcript(){
- return '<h2>Academy record</h2>'+names.map((name,c)=>!available(c)?'':`<button class=item onclick="go('academy/${nextTerm(c)}')">${name} · ${levels.filter((_,i)=>recordFor(4*c+i).passed).length}/4 juries passed →</button>`).join('')
+ return '<h2>Academy record · Self-assessments</h2>'+names.map((name,c)=>!available(c)?'':`<button class=item onclick="go('academy/${nextTerm(c)}')">${name} · ${levels.filter((_,i)=>recordFor(4*c+i).passed).length}/4 juries passed →</button>`).join('')
 }
 function academy(n){
  const c=n>>2,l=n%4,r=recordFor(n),id=c*6+[0,2,4,5][l],keys=study[id][0]
@@ -36,9 +36,10 @@ function academy(n){
  <section class=panel><small>Weeks 9–11</small><h2>Sight-reading exam</h2><p>Read an unfamiliar line in 4/4. ${c===5?'Tap the rhythm on your pad, then identify each duration.':'Perform the line first, then identify the written pitches in order. Guitar reads an octave above sounding pitch.'} The quiz scores recognition. Rate your playing separately at the jury.</p>
  <button class=primary onclick="newExam(${n})">New reading</button><div id=exam></div><p id=best>Best score · ${r.best??'—'}% · Pass at 80%</p></section>
  <section class=panel>${c===5?'<h2>Pulse check</h2><p>Listen to four clicks, then tap eight steady beats at the same tempo.</p><button onclick="pulseTest()">Start count-in</button><button id=tapper disabled>Tap beat</button><p id=pulse></p>':pitchPanel(c)}</section>
- <form class=panel id=jury onsubmit="event.preventDefault();juryResult(${n},this)"><small>Week 12 · Semester jury</small><h2>Perform in one take</h2><p>${studioData.faculty[c].juryPrompt}</p><p>Perform your selected repertoire. Ask a listener to rate it or assess yourself. Pass with a named selection, 80% reading and at least Secure in every category.</p>
+ ${owner?'':`<section class=panel><small>Week 12 · Teacher review</small><h2>Semester jury</h2><p>Submit your performance and view your teacher’s decision.</p><button class=primary onclick="window.openPractice(undefined,undefined,false,${n})">Teacher jury</button></section>`}
+ <form class=panel id=jury onsubmit="event.preventDefault();juryResult(${n},this)"><small>Week 12 · Self-assessment</small><h2>Perform in one take</h2><p>${studioData.faculty[c].juryPrompt}</p><p>Perform your selected repertoire. Ask a listener to rate it or assess yourself. Pass with a named selection, 80% reading and at least Secure in every category.</p>
  ${['Sound & ease','Pulse & recovery',c===5?'Limb balance':'Pitch or voicing','Expression & continuity'].map((x,j)=>`<label>${x} <select name="j${j}" required><option value="">Rate</option>${studioData.rubricLevels.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>`).join('')}
- <button class=primary>Save jury</button><p id=verdict role=status>${safeName(r.result||'')}</p><div id=advance>${advanceLink(n)}</div></form><p>Sync status in Progress · Independent study program</p></div>`
+ <button class=primary>Save self-assessment</button><p id=verdict role=status>${safeName(r.result||'')}</p><div id=advance>${advanceLink(n)}</div></form><p>Sync status in Progress · Independent study program</p></div>`
 }
 function advanceLink(n){return recordFor(n).passed?`<button type=button onclick="go('${n%4===3?'progress':'academy/'+(n+1)}')">✓ Passed · ${n%4===3?'View record':'Next semester'} →</button>`:''}
 function juryResult(n,f){

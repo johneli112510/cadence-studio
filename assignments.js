@@ -51,10 +51,12 @@ export async function assignments(bucket,who,b,read,json,error,upload){
  const teacher=who.id==='owner',id=teacher?b.student:who.id
  if(!/^[a-f0-9]{32}$/.test(id)||(!teacher&&b.student!==undefined))return error('Invalid student.',403)
  if(!teacher&&!['list','submit'].includes(b.op))return error('Teacher only.',403)
- if(teacher&&(await read(bucket,id))?.user.status!=='approved')return error('Choose an approved student.',403)
+ const learner=teacher?(await read(bucket,id))?.user:who
+ if(teacher&&learner?.status!=='approved')return error('Choose an approved student.',403)
  const key='practice/v1/'+id,obj=await bucket.get(key)
  const items=obj?await obj.json():[],now=Date.now(),today=day(now)
- const result=()=>json({items,today,learner:who.name})
+ const terms=Array.from({length:24},(_,i)=>i).filter(i=>!learner.policy?.courses||learner.policy.courses.includes(String(i>>2)))
+ const result=()=>json({items,today,learner:learner.name,terms})
  if(b.op==='list')return result()
  const item=items.find(x=>x.id===b.task)
  const note=clean(b.note,1200)
@@ -63,12 +65,22 @@ export async function assignments(bucket,who,b,read,json,error,upload){
  if(teacher&&b.op==='create'){
   const title=clean(b.title,90)
   if(!title||typeof b.due!=='string'||!/^\d{4}-\d\d-\d\d$/.test(b.due)||b.due<today||!Number.isFinite(Date.parse(b.due))||day(Date.parse(b.due))!==b.due)return error('Enter a title and a valid due date from today onwards.')
-  items.unshift({id:crypto.randomUUID(),title,due:b.due,note,status:'Assigned',history:[]})
+  const jury=b.jury
+  if(jury!==undefined){
+   if(!terms.includes(jury))return error('Select an assigned semester.',403)
+   if(items.some(x=>x.jury===jury&&x.status!=='Completed'))return error('This semester already has an open jury.',409)
+  }
+  items.unshift({id:crypto.randomUUID(),jury,title,due:b.due,note,status:'Assigned',history:[]})
  }else{
   if(!item||item.history.length!==b.version)return error('Assignment changed. Reopen Assignments to refresh.',409)
   if(!teacher&&b.op==='submit'&&['Assigned','Revise'].includes(item.status)){
+   if(item.jury!==undefined){
+    if(!terms.includes(item.jury))return error('Course access is paused. Contact your teacher.',403)
+    if(!upload)return error('Attach a performance recording for this jury.')
+   }
    item.status='Submitted'
   }else if(teacher&&item.status==='Submitted'&&['complete','revise'].includes(b.op)){
+   if(item.jury!==undefined&&!b.grades)return error('Rate all four criteria for this jury.')
    item.status=b.op==='complete'?'Completed':'Revise'
   }else return error('Action unavailable.',403)
   const entry={at:now,note,status:item.status,late:!teacher&&today>item.due}
@@ -92,7 +104,7 @@ export async function assignments(bucket,who,b,read,json,error,upload){
 }
 
 // Embedded in both signed-in pages. User content always goes through textContent.
-export const openPractice=String.raw`function openPractice(student,name,report=false){
+export const openPractice=String.raw`function openPractice(student,name,report=false,semester){
  const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n}
  const box=el('dialog'),body=el('div'),message=el('p'),bar=el('div')
  box.className='practiceBoard'
@@ -100,8 +112,10 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
  function button(title,fn,alt=false){
   const b=el('button',title);b.type='button';b.onclick=fn;if(alt)b.className='alt';return b
  }
+ const termName=i=>['Piano','Violin','Guitar','Singing','Flute','Drums'][i>>2]+' · '+['Beginner','Intermediate','Advanced','Performance'][i%4]
+ const juryTitle=x=>x.jury===undefined?x.title:termName(x.jury)+' jury · '+x.title
  bar.className='topline'
- bar.append(el('strong',report?'Performance report':student?'Assignments · '+name:'My assignments'),button('Close',()=>box.close(),true))
+ bar.append(el('strong',report?'Performance report':semester!==undefined?'Teacher jury · '+termName(semester):student?'Assignments · '+name:'My assignments'),button('Close',()=>box.close(),true))
  message.setAttribute('role','status')
  box.append(style,bar,message,body);document.body.append(box)
  const criteria=['Tone and control','Rhythm and pulse','Accuracy','Expression and phrasing']
@@ -136,7 +150,7 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
  function performanceReport(items,today,learner){
   const history=[],latest=[]
   for(const task of items){
-   const rows=task.history.filter(h=>h.grades).map(h=>({...h,title:task.title,total:h.grades.reduce((a,b)=>a+b,0)}))
+   const rows=task.history.filter(h=>h.grades).map(h=>({...h,title:juryTitle(task),total:h.grades.reduce((a,b)=>a+b,0)}))
    history.push(...rows)
    if(rows.length)latest.push(rows.at(-1))
   }
@@ -161,6 +175,15 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
   }
   const completed=items.filter(t=>t.status==='Completed').length
   sheet.append(el('small','CADENCE  ·  '+date(today)),el('h2',learner||'Student progress'),el('small',completed+' of '+items.length+' assignments completed · '+history.length+' graded attempts'))
+  const juries=items.filter(t=>t.jury!==undefined)
+  if(juries.length){
+   sheet.append(el('h3','Teacher jury record'))
+   for(const t of juries){
+    const last=t.history.at(-1)
+    const result=t.status==='Completed'?'Passed · '+new Date(last.at).toLocaleDateString('en-GB',{timeZone:'Asia/Dubai'})+' · '+last.grades.reduce((a,b)=>a+b,0)+'/20':t.status
+    sheet.append(el('p',juryTitle(t)+' · '+result))
+   }
+  }
   const pending=items.filter(t=>['Revise','Assigned'].includes(t.status)).sort((a,b)=>a.due.localeCompare(b.due))
   const recent=history.at(-1)
   if(latest.length){
@@ -208,22 +231,33 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
   })
   body.replaceChildren(button('Print report',()=>window.print(),true),sheet)
  }
- function draw({items,today,learner}){
+ function draw({items,today,learner,terms}){
   release()
   if(report)return performanceReport(items,today,name||learner)
+  if(semester!==undefined)items=items.filter(x=>x.jury===semester)
   body.replaceChildren(el('small','Deadlines are at the end of the day in Dubai.'))
   if(student){
    const d=el('details');d.open=!items.length;d.append(el('summary','New assignment'))
+   const kind=el('select')
+   kind.setAttribute('aria-label','Assignment type')
+   kind.style.cssText='width:100%;padding:10px;margin-top:10px;font:inherit;color:inherit;border:1px solid #ccc;border-radius:10px;background:white'
+   kind.add(new Option('Practice assignment',''))
+   for(const i of terms)kind.add(new Option('Jury · '+termName(i),i))
+   const rule=el('small','Requires a recording and a four-part assessment. You decide whether the performance passes.')
+   rule.hidden=true
+   kind.onchange=()=>{rule.hidden=kind.value===''}
+   d.append(kind,rule)
    const title=field(d,'Title','text'),due=field(d,'Due date','date'),note=field(d,'Practice instructions')
    due.min=today;due.value=new Date(Date.parse(today)+604800000).toISOString().slice(0,10)
-   d.append(button('Assign',()=>send('create',{title:title.value,due:due.value,note:note.value})));body.append(d)
-  }else if(!items.length)body.append(el('p','No assignments yet.'))
+   d.append(button('Assign',()=>send('create',{jury:kind.value===''?undefined:Number(kind.value),title:title.value,due:due.value,note:note.value})));body.append(d)
+  }else if(!items.length)body.append(el('p',semester===undefined?'No assignments yet.':'Your teacher has not assigned a jury for this semester yet.'))
   const rank=x=>x.status==='Completed'?2:(student?x.status==='Submitted':x.status!=='Submitted')?0:1
   for(const x of items.sort((a,b)=>rank(a)-rank(b)||a.due.localeCompare(b.due))){
-   const d=el('details'),summary=el('summary',x.title)
+   const jury=x.jury!==undefined
+   const d=el('details'),summary=el('summary',juryTitle(x))
    const pending=['Assigned','Revise'].includes(x.status)
    const due=pending&&today>x.due?'Overdue':pending&&today===x.due?'Due today':'Due'
-   const line=el('small',x.status+' · '+due+' '+date(x.due))
+   const line=el('small',jury&&x.status==='Completed'?'Passed by teacher · '+new Date(x.history.at(-1).at).toLocaleDateString('en-GB',{timeZone:'Asia/Dubai'}):x.status+' · '+due+' '+date(x.due))
    if(due==='Overdue')line.style.color='#983c26'
    summary.append(line);d.append(summary,el('p',x.note))
    for(const h of x.history){
@@ -254,13 +288,16 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
     rubric.onchange=()=>score.textContent='Total · '+marks.reduce((a,m)=>a+Number(m.value),0)+'/20'
     const toggle=button('Add assessment',()=>{rubric.hidden=!rubric.hidden;toggle.textContent=rubric.hidden?'Add assessment':'Remove assessment'},true)
     const review=op=>send(op,{...attempt,note:n.value,grades:rubric.hidden?undefined:marks.map(m=>Number(m.value))})
-    d.append(toggle,rubric,el('br'),button('Complete',()=>review('complete')),button('Request revision',()=>review('revise'),true))
+    if(jury){toggle.hidden=true;rubric.hidden=false;d.append(el('small','Rate all four criteria and add feedback. Passing records your approval in the student report.'))}
+    d.append(toggle,rubric,el('br'),button(jury?'Pass jury':'Complete',()=>review('complete')),button('Request revision',()=>review('revise'),true))
    }else if(!student&&pending){
+    if(jury&&!terms.includes(x.jury)){d.append(el('p','Course access paused. Ask your teacher to restore it before submitting.'));body.append(d);continue}
+    if(jury)d.append(el('p','Submit one continuous performance. Include the work and composer in your notes.'))
     const n=field(d,'Practice notes'),picker=el('input'),preview=el('audio'),hint=el('small')
     picker.type='file';picker.accept='audio/*,.m4a,.webm,.ogg';picker.hidden=true
     preview.controls=true;preview.hidden=true;preview.style.width='100%'
     let take,url,rec,stream,timer,disposed=false
-    const submit=button('Submit practice',()=>send('submit',{...attempt,note:n.value},take))
+    const submit=button(jury?'Submit jury':'Submit practice',()=>send('submit',{...attempt,note:n.value},take))
     const choose=button('Choose audio',()=>picker.click(),true)
     const clear=button('Remove take',()=>attach(),true)
     function attach(file){
@@ -269,7 +306,7 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
      if(url)URL.revokeObjectURL(url)
      take=file;clear.hidden=preview.hidden=!take
      if(file){url=URL.createObjectURL(file);preview.src=url}
-     hint.textContent=file?'Preview before submitting.':'Optional audio · up to 12 MB'
+     hint.textContent=file?'Preview before submitting.':(jury?'Recording required':'Optional audio')+' · up to 12 MB'
     }
     picker.onchange=()=>{attach(picker.files[0]);picker.value=''}
     function free(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());stream=null}
