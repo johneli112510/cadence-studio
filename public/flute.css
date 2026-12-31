@@ -1,0 +1,19 @@
+#fluteStudio{width:min(97vw,690px);max-width:none;max-height:96dvh;border:none;border-radius:20px;margin:auto;background:#f8f7f2;color:#173d34;font:16px/1.4 system-ui;padding:clamp(11px,2vw,21px);overscroll-behavior:contain}
+#fluteStudio::backdrop{background:#122d25bb}
+#fluteStudio .flRow{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:7px 0;flex-wrap:wrap}
+#fluteStudio .flRow strong{font:600 25px Georgia,serif}
+#fluteStudio select,#fluteStudio button{font:600 14px system-ui;min-height:42px;border-radius:12px;padding:8px 12px;background:#e8ece4;color:#174738;min-width:0;touch-action:manipulation}
+#fluteStudio select{flex:1;background:white;border:1px solid #dadcd0}
+#fluteStudio select[aria-label=Tempo]{flex:0 0 93px}
+#fluteStudio .flPrimary{color:white;background:#175441}
+#fluteStudio small,#fluteStudio p{font:14px/1.4 system-ui;letter-spacing:0;text-transform:none;color:#52665c;margin:6px 0}
+#fluteStudio .flStatus{font-weight:650;text-align:center;padding:8px 0}
+#fluteStudio .flDiagram{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;padding:14px 8px;background:#133f36;color:#fffaf1;text-align:center;border-radius:16px;margin:5px 0}
+#fluteStudio .flHand{min-width:0;font-size:14px}
+#fluteStudio .flKeys{display:grid;grid-template-columns:repeat(3,1fr);position:relative;isolation:isolate}
+#fluteStudio .flKeys:before{content:'';position:absolute;top:30px;height:6px;left:12%;right:12%;background:linear-gradient(#baa888,#fff,#998f7b);z-index:-1}
+#fluteStudio .flKey{background:none;color:white;font-size:12px;padding:3px 0;align-self:start}
+#fluteStudio .flKey:before{content:'';display:block;width:36px;height:36px;border:3px solid #e7e2cf;background:#15362e;box-shadow:0 3px 4px #0004,inset 0 0 0 3px #15362e;border-radius:50%;margin:7px auto}
+#fluteStudio .flKey[aria-pressed=true]:before{background:#8fe3b5}
+#fluteStudio .flKey.flMiss:before{outline:3px solid #ffbe50}
+@media(max-width:460px){#fluteStudio .flKey{font-size:11px}#fluteStudio .flDiagram{padding:10px 4px;gap:10px 4px}#fluteStudio .flKey:before{width:31px;height:31px}#fluteStudio .flKeys:before{top:26px}#fluteStudio button,#fluteStudio select{padding:7px 9px;font-size:13px}}
