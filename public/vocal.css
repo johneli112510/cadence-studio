@@ -1,0 +1,23 @@
+#vocalStudio{max-width:none;width:min(97vw,610px);max-height:97dvh;overscroll-behavior:contain;background:#faf9f4;color:#153e34;border:0;border-radius:20px;padding:clamp(12px,3vw,24px);font:16px/1.45 system-ui}
+#vocalStudio::backdrop{background:#122e25bc}
+#vocalStudio [hidden]{display:none!important}
+#vocalStudio .vRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+#vocalStudio strong{font:600 25px Georgia,serif}
+#vocalStudio small{font:14px/1.4 system-ui;color:#52675e;letter-spacing:0;text-transform:none}
+#vocalStudio button,#vocalStudio select{color:#183f36;border:1px solid #d9dfd6;border-radius:12px;background:#e8ede5;font:600 14px system-ui;min-width:0;padding:9px 11px;min-height:44px}
+#vocalStudio select{width:100%;background:white}
+#vocalStudio button[aria-pressed=true],#vocalStudio .vRow:last-of-type button:last-child{background:#145441;color:white}
+#vocalStudio button:disabled{opacity:.45}
+#vocalStudio .vNotes{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+#vocalStudio .vNotes button{flex:1;padding:6px;min-width:40px}
+#vocalStudio .vNotes .current{background:#ffdb90;color:#3f321f}
+#vocalStudio .vStage{overflow:hidden;position:relative;isolation:isolate;background:#143f36;color:white;text-align:center;border-radius:16px;padding:22px 12px;min-height:120px;display:grid;align-content:center;gap:10px}
+#vocalStudio .vMeter{height:8px;border-radius:9px;background:linear-gradient(to right,#ebbe83 36%,#8de6bf 38% 62%,#ebbe83 64%);position:relative;margin:6px 10px}
+#vocalStudio .vMeter i{position:absolute;top:-6px;left:50%;width:4px;height:20px;border-radius:4px;background:white;transform:translateX(-50%)}
+#vocalStudio .vStage:before{content:'';position:absolute;left:50%;top:50%;width:180px;height:180px;background:#2d7560;z-index:-1;border-radius:50%;transform:translate(-50%,-50%) scale(.12);opacity:0}
+#vocalStudio .breathing:before{opacity:1;transition:transform 4s linear}
+#vocalStudio .inhale:before{transition-duration:3s;transform:translate(-50%,-50%) scale(1)}
+#vocalStudio p{margin:10px 0}
+#vocalStudio .vResult{font-weight:600;text-align:center}
+@media(max-width:450px){#vocalStudio button,#vocalStudio select{padding:7px 5px;font-size:13px}#vocalStudio .vRow{gap:4px}}
+@media(prefers-reduced-motion:reduce){#vocalStudio .breathing:before{transition:none}}

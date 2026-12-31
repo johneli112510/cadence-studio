@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const load=f=>readFileSync(new URL('./public/'+f+'.js',import.meta.url),'utf8')
+const academy=load('academy')
+const detect=Function(academy.slice(academy.indexOf('function detectPitch'),academy.indexOf('async function listenPitch'))+';return detectPitch')()
+const {vocalReading,vocalDrills,vocalLinks}=Function('window',load('vocal')+';return {vocalReading,vocalDrills,vocalLinks}')({})
+assert.equal(vocalLinks.length,48)
+for(const i of vocalLinks)assert.ok(vocalDrills[i])
+assert.equal(vocalReading(0,60),null)
+for(const rate of [44100,48000,96000]){
+ assert.equal(detect(new Float32Array(4096),rate),0)
+ for(const m of [40,48,57,60,69,72,80,84]){
+  for(const cents of [-43,0,35]){
+   const hz=440*2**((m-69+cents/100)/12)
+   const buf=Float32Array.from({length:4096},(_,i)=>{
+    const t=2*Math.PI*i*hz/rate
+    return .4*Math.sin(t)+.11*Math.sin(t*2)+.04*Math.sin(t*3)
+   })
+   const r=vocalReading(detect(buf,rate),m)
+   assert.equal(r.nearest,m)
+   assert.ok(Math.abs(r.cents-cents)<=2)
+  }
+ }
+}
