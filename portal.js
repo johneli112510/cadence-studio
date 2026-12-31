@@ -117,7 +117,7 @@ const client=String.raw`function client(mode,mail,native,academy){
    return (await r.json()).books
   }
   const [{policy,revision},books,scores]=await Promise.all([post('permissions',{id:user.id}),list('books'),list('scores')])
-  const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1']
+  const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1','Your Guide to Basic Conducting · Frank K. Hukporti']
   const refs=new Map(titles.map((name,i)=>[String(i),name]))
   for(const b of books)if(!refs.has(b.id))refs.set(b.id,b.name)
   box.replaceChildren(node('h3','Student access'),node('small','All includes future additions. Selected only with no checks blocks the category.'))

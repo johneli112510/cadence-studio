@@ -26,6 +26,12 @@ for(let c=0;c<7;c++){
 assert.equal(seen.size,336)
 assert.equal(titles.size,336)
 assert.equal(full.assigned,336)
+for(let id=288;id<336;id++){
+ const [a,b=a]=full.courses[6][id-288][1].split('–').map(Number)
+ assert.ok(a>0&&b>=a&&b<=87)
+ assert.deepEqual(full.study[id][0],Array.from({length:b-a+1},(_,n)=>'9-'+(a+n)))
+}
+assert.equal(load({courses:['6'],books:[]}).study.flatMap(s=>s[0]).length,0)
 assert.equal(load({courses:['6']}).assigned,48)
 const one=load({courses:['1'],books:[]})
 assert.equal(one.assigned,48)

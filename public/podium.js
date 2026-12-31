@@ -18,7 +18,8 @@ const podium=(()=>{
   const [title,pages,meter,task,check]=courses[6][id-288]
   main.innerHTML=`<div class=lesson><button class=back onclick="go('course/6')">← Conducting</button><br>
   <small>Semester ${1+Math.floor((id-288)/12)} · Lesson ${id-287} of 48</small><h1>${title}</h1>
-  <p>${task}</p><div class=panel><div class=row><h2>Beat trainer</h2><select aria-label="Beat pattern" id=pattern>${Object.entries(patterns).map(([k,[name]])=>'<option value="'+k+'">'+name+'</option>').join('')}</select></div>
+  <p>${task}</p>
+  ${bookAllowed(9)?`<button class=ref id=guideLink>Open guide · PDF ${pages} ›</button><p class=muted id=guideMessage role=status></p>`:''}<div class=panel><div class=row><h2>Beat trainer</h2><select aria-label="Beat pattern" id=pattern>${Object.entries(patterns).map(([k,[name]])=>'<option value="'+k+'">'+name+'</option>').join('')}</select></div>
   <svg viewBox="0 0 300 190" style="display:block;width:100%;max-width:420px;margin:auto;background:#123f35;border-radius:16px" role="img" aria-label="Numbered beat path from the conductor’s perspective" id=trace></svg>
   <p id=beatText></p>
   <label>Tempo · <output id=beatSpeed>72</output> BPM <input type=range min=40 max=192 value=72 id=beatTempo></label>
@@ -30,6 +31,15 @@ const podium=(()=>{
   ${id>288?`<button onclick="go('lesson/${id-1}')">Previous</button>`:''}
   ${id<335?`<button onclick="go('lesson/${id+1}')">Next lesson →</button>`:`<button onclick="go('progress')">View progress</button>`}</div></div>`
   const notes=$('#podNotes'),pattern=$('#pattern'),tempo=$('#beatTempo'),start=$('#beatStart'),trace=$('#trace'),text=$('#beatText'),sound=$('#beatSound')
+  const link=$('#guideLink')
+  if(link)link.onclick=async()=>{
+   halt()
+   const key=study[id][0][0]
+   if(!hasBook(9)&&!scans?.[key])await refreshBooks()
+   if(!link.isConnected)return
+   if(hasBook(9)||scans?.[key])return readPage(key)
+   $('#guideMessage').textContent=catalogError?'Could not load books. Please try again.':owner?'In Books, upload the 87-page guide under Your Guide to Basic Conducting.':'The guide is not available yet. You can still practice below.'
+  }
   notes.value=state.notes[id]||''
   notes.oninput=()=>{state.notes[id]=notes.value;save()}
   pattern.value=meter

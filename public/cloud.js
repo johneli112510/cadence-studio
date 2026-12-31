@@ -25,10 +25,10 @@ function cloudPanel(){
  return `<section class=panel id=cloud><small>Member library</small><div class=row><h3>Read books</h3><button onclick="refreshBooks()">Refresh</button></div>
  <div id=publicBooks>${publicBooks()}</div>
  ${libraryKey?`<div class="row wrap"><p>All book uploads are visible to approved members.</p><button class=outline onclick="lockBooks()">End admin session</button></div>
-  <details style="margin-bottom:20px"><summary><b>Import the nine course PDFs</b></summary><p>Choose original filenames. Existing references are skipped.</p><form onsubmit="importSet(event)"><input type=file id=setFiles multiple required accept=".pdf" style="max-width:100%"><button class=primary>Import selected</button></form><ul style="overflow-wrap:anywhere" id=setLog></ul><button class=outline onclick="render()">Refresh list</button></details>
+  <details style="margin-bottom:20px"><summary><b>Import course PDFs</b></summary><p>Choose original filenames. Existing references are skipped.</p><form onsubmit="importSet(event)"><input type=file id=setFiles multiple required accept=".pdf" style="max-width:100%"><button class=primary>Import selected</button></form><ul style="overflow-wrap:anywhere" id=setLog></ul><button class=outline onclick="render()">Refresh list</button></details>
  <form onsubmit="uploadBook(event)">
  <label>Lesson reference<select id=slot style="display:block;max-width:100%">${titles.map((t,i)=>`<option value="${i}">${hasBook(i)?'✓ ':''}${t}</option>`).join('')}<option value=new>Additional book · reading only</option></select></label>
- <input id=pdfFile type=file accept=".pdf,application/pdf" required style="max-width:100%" aria-label="PDF book">
+ <input id=pdfFile onchange="matchGuide(this)" type=file accept=".pdf,application/pdf" required style="max-width:100%" aria-label="PDF book">
  <button class=primary>Upload PDF</button></form><p class=muted>Up to 90 MiB per PDF. Use the same edition for the lesson page numbers.</p>
 `:
  `<details ${owner?"":"hidden"} style="margin-top:20px"><summary>Manage uploads</summary><p>Only the owner needs a key. Approved members can read and download uploaded PDFs.</p>
@@ -60,6 +60,16 @@ async function pdfEngine(){
  pdf.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.min.mjs?v=142'
  return pdf
 }
+function matchGuide(input){
+ const file=input.files[0]
+ if(file&&guideName(file.name)){
+  $('#slot').value='9'
+  message('Matched to Conducting · 87 PDF pages. Check the selection before uploading.')
+ }
+}
+function guideName(name){
+ return /^(?:your )?(?:basic guide to conducting|guide to basic conducting)\.pdf$/i.test(name.replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim())
+}
 async function uploadBook(e){
  e.preventDefault()
  const file=$('#pdfFile').files[0],slot=$('#slot').value,btn=e.target.querySelector('button'),key=libraryKey
@@ -74,7 +84,8 @@ async function uploadBook(e){
   const task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false})
   try{
    const doc=await task.promise
-   if(slot==="8"&&doc.numPages!==50)throw Error("Choose the 50-page Essential Violin edition.")
+   if(slot==='9'&&doc.numPages!==87)throw Error('Choose the 87-page Conducting guide including the cover.')
+   if(slot==="8" &&doc.numPages!==50)throw Error("Choose the 50-page Essential Violin edition.")
    const min=Math.max(1,...allRefs.filter(k=>k.startsWith(slot+'-')).map(k=>+k.split('-')[1]))
    if(doc.numPages<min)throw Error('This lesson reference needs at least '+min+' PDF pages. Check the edition or choose Additional book.')
   }finally{await task.destroy()}
@@ -175,7 +186,7 @@ async function importSet(e){
  button.disabled=true;log.textContent=''
  for(const file of files){
   if(!key||key!==libraryKey||!log.isConnected)break
-  const slot=originalFilenames.indexOf(file.name.toLowerCase())
+  const slot=guideName(file.name)?9:originalFilenames.indexOf(file.name.toLowerCase())
   const entry=document.createElement('li')
   log.append(entry)
   if(slot<0){entry.textContent=file.name+' — unmatched, use single upload.';continue}
@@ -184,7 +195,7 @@ async function importSet(e){
   try{
    if(file.size>90*1048576||!(await file.slice(0,5).text()).startsWith('%PDF-'))throw Error('Invalid PDF or file too large.')
    const pdf=await pdfEngine(),task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false})
-   try{if((await task.promise).numPages!==[185,31,49,1,356,34,19,22,50][slot])throw Error('Page count differs. Check the edition.')}
+   try{if((await task.promise).numPages!==[185,31,49,1,356,34,19,22,50,87][slot])throw Error('Page count differs. Check the edition.')}
    finally{await task.destroy()}
    if(key!==libraryKey||!log.isConnected)break
    entry.textContent=titles[slot]+' — uploading…'
