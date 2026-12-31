@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {memberLibrary} from './catalog.js'
+import {learningReport} from './workspace.js'
+const index=readFileSync(new URL('./public/index.html',import.meta.url),'utf8')
+const client=index.slice(index.indexOf('const {courses,study'),index.indexOf('const kit='))
+function load(policy){
+ const window={}
+ Function('window',memberLibrary(policy))(window)
+ return Function('window','studioData',client+';return {courses,study,assigned,lessonId,lessonIndex,lessonCourse,available}')(window,window.CONSERVATORY)
+}
+const full=load({})
+const seen=new Set(),titles=new Set()
+for(let c=0;c<6;c++){
+ assert.equal(full.courses[c].length,48)
+ for(let i=0;i<48;i++){
+  const id=full.lessonId(c,i)
+  if(i<6)assert.equal(id,c*6+i)
+  assert.equal(full.lessonIndex(id),i)
+  assert.equal(full.lessonCourse(id),c)
+  assert.ok(full.study[id][0].length)
+  seen.add(id);titles.add(full.courses[c][i][0])
+ }
+}
+assert.equal(seen.size,288)
+assert.equal(titles.size,288)
+assert.equal(full.assigned,288)
+const one=load({courses:['1'],books:[]})
+assert.equal(one.assigned,48)
+assert.ok(!one.available(0)&&one.available(1))
+assert.equal(one.study.flatMap(s=>s[0]).length,0)
+assert.equal(load({courses:[]}).assigned,0)
+const db={prepare:sql=>({run:async()=>{},bind:()=>({all:async()=>({results:sql.includes('done/')?[...seen].map(id=>({item:'done/'+id,data:'"01/01/2027"'})):[]})})})}
+const report=await learningReport(db,'student')
+for(const course of report.courses)assert.deepEqual(course.done.map(d=>d.lesson).sort((a,b)=>a-b),Array.from({length:48},(_,i)=>i+1))

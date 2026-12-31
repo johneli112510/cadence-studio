@@ -1,3 +1,4 @@
+import {guided} from './guided.js'
 const names=['Piano','Violin','Guitar','Singing']
 const courses=[
 `Find your five notes|C4 D4 E4 F4 G4 F4 E4 D4 C4|Find the pair of black keys near the center. The white key just left of the pair is middle C. Rest your right thumb there and one finger on each next white key.|Play the pattern with fingers 1 2 3 4 5 4 3 2 1. Count one click per note at 60 BPM. Keep your wrist level.|Repeat three times with the same volume on the way down.
@@ -836,7 +837,7 @@ export function memberLibrary(policy={},revision=''){
  const allowed=i=>!policy.courses||policy.courses.includes(String(i))
  const filter=(list,step=1)=>list.map((v,i)=>allowed(Math.floor(i/step))?v:null)
  const data={
-  courses:filter(courses).map(row=>row||[]),projects:filter(projects),
+  guided:filter(guided),courses:filter(courses).map(row=>row||[]),projects:filter(projects),
   study:study.map(([keys,text],i)=>{
    if(!allowed(Math.floor(i/6)))return [[], '']
    const refs=keys.filter(k=>!policy.books||policy.books.includes(k.split('-')[0]))

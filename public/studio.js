@@ -13,10 +13,10 @@ function studioPlan(id){
  <div class=steps>${phases.map((p,i)=>`<button onclick="phase(${i})" aria-pressed="${i===0}">0${i+1}　${p}</button>`).join('')}</div>
  <div id=assignment aria-live=polite>${assignment(l,0)}</div>
  <details><summary>Teacher’s note & variations</summary><p>${l.facultyNote}</p><ol>${l.variations.map(x=>'<li>'+x+'</li>').join('')}</ol></details>
- <p><b>${id>=30?'Count':'Solfège'}</b>　${l.solfege.join(' · ')}</p>
+ <p ${l.solfege.length?'':'hidden'}><b>${lessonCourse(id)===5?'Count':'Solfège'}</b>　${l.solfege.join(' · ')}</p>
  <button class=primary onclick="setPracticeTempo(${l.tempo})">Start at ${l.tempo} BPM</button>
  <button onclick="tool(0)">Metronome</button>
- ${id<30?'<button id=drone onclick="drone()">Start drone</button>':""}
+ ${lessonCourse(id)!==5?'<button id=drone onclick="drone()">Start drone</button>':""}
  <p class=muted>After two relaxed, even takes, raise the tempo by 2 BPM toward ${l.target}. Slow down if the sound changes.</p>
  <details><summary>Ear training · intervals & chords</summary>
  <p>Sing back the two notes or listen for the quality of the chord. Choose what you heard.</p>
@@ -26,7 +26,7 @@ function studioPlan(id){
 }
 function assignment(l,i){
  return `<p>${l[phaseKeys[i]]}</p>`+(i===3?
- '<p>Choose a short passage from the book below. Decide where the phrase peaks, perform without restarting, then score your take below.</p><button onclick="document.getElementById(\'review\').scrollIntoView()">Assess take ↓</button>':
+ '<p>Choose a short passage from your assigned material. Decide where the phrase peaks, perform without restarting, then score your take below.</p><button onclick="document.getElementById(\'review\').scrollIntoView()">Assess take ↓</button>':
  `<button onclick="phase(${i+1})">Next · ${phases[i+1]} →</button>`)
 }
 function phase(i){
@@ -71,7 +71,7 @@ function reviewPanel(id){
  return `<form id=review class=panel onsubmit="event.preventDefault();scoreTake(this,${id})">
  <small>Performance review · self-assessment</small>
  <h3>What did you hear?</h3>
- ${kit.rubricDimensions.map((x,i)=>`<label><b>${id>=30&&i===2?'Balance between limbs':x.label}</b><br>${id>=30&&i===2?'Can you hear the backbeat clearly over the other parts?':x.hint}<br><select required name="${x.key}"><option value="">Rate this take</option>${kit.rubricLevels.map((v,k)=>`<option value="${k}">${v}</option>`).join('')}</select></label>`).join('')}
+ ${kit.rubricDimensions.map((x,i)=>`<label><b>${lessonCourse(id)===5&&i===2?'Balance between limbs':x.label}</b><br>${lessonCourse(id)===5&&i===2?'Can you hear the backbeat clearly over the other parts?':x.hint}<br><select required name="${x.key}"><option value="">Rate this take</option>${kit.rubricLevels.map((v,k)=>`<option value="${k}">${v}</option>`).join('')}</select></label>`).join('')}
  <label>Tempo played <input type=number name=played min=30 max=300 required value="${state.bpm}"> BPM</label>
  <button class=primary>Save take</button><div id=history aria-live=polite>${takeHistory(id)}</div></form>`
 }
@@ -79,7 +79,7 @@ function takeHistory(id){
  const rows=state.reviews?.[id]||[]
  if(!rows.length)return ''
  const latest=rows.at(-1)
- return `<p><b>Next practice</b> · ${safeName(latest.plan)}</p><button type=button onclick="phase(${latest.step});document.querySelector('.steps').scrollIntoView()">Return to ${phases[latest.step]} ↑</button><details><summary>Recent takes (${rows.length})</summary>${rows.slice().reverse().map(r=>`<p>${safeName(r.date)} · ${r.bpm} BPM<br>${r.scores.map((v,i)=>['Tone','Pulse',id>=30?'Balance':'Pitch','Line'][i]+' — '+studioData.rubricLevels[v]).join(' · ')}</p>`).join('')}</details>`
+ return `<p><b>Next practice</b> · ${safeName(latest.plan)}</p><button type=button onclick="phase(${latest.step});document.querySelector('.steps').scrollIntoView()">Return to ${phases[latest.step]} ↑</button><details><summary>Recent takes (${rows.length})</summary>${rows.slice().reverse().map(r=>`<p>${safeName(r.date)} · ${r.bpm} BPM<br>${r.scores.map((v,i)=>['Tone','Pulse',lessonCourse(id)===5?'Balance':'Pitch','Line'][i]+' — '+studioData.rubricLevels[v]).join(' · ')}</p>`).join('')}</details>`
 }
 function scoreTake(form,id){
  const scores=studioData.rubricDimensions.map(x=>+form.elements[x.key].value)
@@ -89,7 +89,7 @@ function scoreTake(form,id){
  const plan=secure?(bpm<target?'Repeat twice with the same sound before trying '+Math.min(bpm+2,target)+' BPM.':'Keep the pulse and try a contrasting dynamic in a new passage.'):[
  'Repeat the opening gesture softly. Pause and release tension between attempts.',
  'Clap the rhythm with the click, then repeat the shortest uneven passage slowly.',
- id>=30?'Play the snare alone, then add one limb at a time without covering it.':'Isolate the least clear note. Hear it first, then compare with the reference.',
+ lessonCourse(id)===5?'Play the snare alone, then add one limb at a time without covering it.':'Isolate the least clear note. Hear it first, then compare with the reference.',
  'Sing or tap the phrase and mark its peak. Repeat without stopping.'
  ][weak]
  state.reviews??={}
@@ -107,7 +107,7 @@ function endDrone(){
 function drone(){
  if(droneVoice)return endDrone()
  audio()
- const midi=studioData.faculty[Math.floor(state.last/6)].droneNote
+ const midi=studioData.faculty[lessonCourse(state.last)].droneNote
  const note=12*(1+Number(midi.slice(-1)))+chrom.indexOf(midi.slice(0,-1))+shift
  const o=ctx.createOscillator(),g=ctx.createGain()
  o.frequency.value=440*2**((note-69)/12)

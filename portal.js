@@ -159,13 +159,13 @@ const client=String.raw`function client(mode,mail){
    if(report){
     const count=report.courses.reduce((n,c)=>n+c.done.length,0)
     const passed=report.courses.reduce((n,c)=>n+c.passed.length,0)
-    box.append(node('h3',count+' / 36 lessons · '+passed+' / 24 juries'))
+    box.append(node('h3',count+' / 288 lessons · '+passed+' / 24 juries'))
     box.append(node('small','Synced progress · Jury results are self-assessed.'))
     for(const [i,c] of report.courses.entries()){
      const d=node('details',''),label=node('summary','')
      const meter=document.createElement('progress')
-     meter.max=6;meter.value=c.done.length;meter.setAttribute('aria-label',instruments[i]+' lessons')
-     label.append(node('span',instruments[i]),meter,node('span',c.done.length+'/6'))
+     meter.max=48;meter.value=c.done.length;meter.setAttribute('aria-label',instruments[i]+' lessons')
+     label.append(node('span',instruments[i]),meter,node('span',c.done.length+'/48'))
      label.className='course';d.append(label)
      d.append(node('small',c.done.length?c.done.sort((a,b)=>a.lesson-b.lesson).map(x=>'Lesson '+x.lesson+' · '+x.date).join('  /  '):'No completed lessons'))
      level.forEach((name,k)=>{

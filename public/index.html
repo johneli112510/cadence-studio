@@ -29,12 +29,55 @@ async function signOut(){
 }
 </script><header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div id=accountMenu><a href="/admin" style="color:inherit" id=adminLink>Admin</a> <button onclick="signOut()">Sign out</button></div></div></header><script>if(!owner)document.getElementById('adminLink').remove();if(!member)document.getElementById('accountMenu').remove()</script><main></main><footer><details id=soundSettings ontoggle="if(!this.open)soundMessage('')"><summary>Sound settings</summary><div class=soundActions><button class=outline onclick="checkSound()">♪ Test sound</button> <button class=outline onclick="checkSound(true)">Media output</button></div><div role=status id=soundStatus hidden style="padding:8px 0;font-size:14px"></div></details></footer><dialog></dialog>
 <style>.conservatory{border-top:4px solid #b79052}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px}.steps button{text-align:left;background:#eeeae1;color:#214638;padding:12px 8px}.steps [aria-pressed=true]{background:#164c40;color:white}.conservatory details,#review details{margin:16px 0;border-top:1px solid #ddd;padding-top:14px}.conservatory button,#review button{margin:3px 0}.conservatory summary,#review summary{cursor:pointer;font-weight:600}#review label{display:block;margin:16px 0}#review select{width:100%;margin-top:6px}#review input{width:86px}.steps,#review{scroll-margin-top:90px}</style>
-<link rel="stylesheet" href="reader.css?v=1150"><script src="/exams.js?v=2000"></script><script src="sync.js?v=1180"></script><script>/*MEMBER_LIBRARY*/</script><script src="theory.js?v=1120"></script><script src="ink.js?v=1150"></script><script src="reader.js?v=1150"></script><script src="sound.js?v=191"></script><script src="manage.js?v=1130"></script><script src="scores.js?v=1180"></script><script src="academy.js?v=2000"></script><script src="studio.js?v=1150"></script><script src="cloud.js?v=1150"></script><script>
+<link rel="stylesheet" href="reader.css?v=1150"><script src="/exams.js?v=2000"></script><script src="sync.js?v=2001"></script><script>/*MEMBER_LIBRARY*/</script><script src="theory.js?v=1120"></script><script src="ink.js?v=1150"></script><script src="reader.js?v=1150"></script><script src="sound.js?v=191"></script><script src="manage.js?v=1130"></script><script src="scores.js?v=1180"></script><script src="academy.js?v=2001"></script><script src="studio.js?v=2001"></script><script src="cloud.js?v=1150"></script><script>
 const names=['Piano','Violin','Guitar','Singing','Flute','Drums']
 const {courses,study,projects,books:allowedBooks,revision:policyVersion}=window.memberLibrary
-const available=c=>courses[c]?.length===6
+// Preserve the original 36 IDs so saved notes, reviews and bookmarks stay attached.
+const lessonId=(c,i)=>i<6?c*6+i:36+c*42+i-6
+const lessonCourse=k=>k<36?Math.floor(k/6):Math.floor((k-36)/42)
+const lessonIndex=k=>k<36?k%6:6+(k-36)%42
+const foundations=[
+ [3,2,5,2,4,5,4],[4,5,2,5,1,4,1],[5,5,3,1,5,4,5],
+ [2,4,3,2,5,3,0],[2,4,3,4,5,5,0],[5,1,4,3,1,5,3]
+]
+const methods=[
+ 'Establish a baseline. Try the task once slowly, identify the first uneven moment and isolate it.',
+ 'Make a comparison. Alternate a plain take with a shaped one and describe what changed.',
+ 'Work in small groups. Pause just before the difficult change, prepare it silently and remove the pause.',
+ 'Check coordination. Speak the rhythm first, then add the physical movement without losing the count.',
+ 'Check consistency. Begin at two different points and compare the transition into the difficult passage.',
+ 'Test independence. Make an uninterrupted take, listen back, then repair one detail and repeat.'
+]
+const applyTo=[
+ 'Use a two-bar exercise or a simplified excerpt. Count in and repeat it at a steady pulse.',
+ 'Mark one four-bar phrase. Isolate the hardest transition, then join the whole phrase.',
+ 'Compare two interpretations of eight bars. Keep the technical task consistent while changing the phrasing.',
+ 'Perform a complete section without restarting. Explain the musical reason for your choice of sound.'
+]
+const checkpoints=[
+ 'Repeat twice at a comfortable tempo with a clear start and finish.',
+ 'Give two clean takes with a steady pulse through the transition.',
+ 'Keep the intended balance and timing in two contrasting takes.',
+ 'Record an uninterrupted take with clear phrasing and a controlled ending.'
+]
+window.memberLibrary.guided.forEach((blocks,c)=>blocks?.forEach(([warmup,rows],block)=>{
+ rows.forEach(([title,exercise,fix],j)=>{
+  const i=6+block*6+j,k=lessonId(c,i),l=Math.floor(i/12),base=c*6+foundations[c][block]
+  const [issue,solution]=fix.split(' → ')
+  const tempo=[52,60,64,72][l]
+  const test=checkpoints[l]+' Listen specifically for this issue — '+issue.toLowerCase()+'. If it returns, repeat the correction before advancing.'
+  const apply=applyTo[l]
+  courses[c].push([title,'',methods[j],fix,test])
+  study[k]=[study[base][0],'Review the linked fundamentals before applying today’s technique to your chosen passage.']
+  studioData.lessons[k]={marking:'Week '+(i%12+1),character:'Aim · '+exercise,tempo,target:tempo+12,solfege:[],
+   warmup,etude:exercise+' '+methods[j],artistry:apply,jury:test,facultyNote:fix,
+   variations:['Demonstrate the smallest movement that solves the problem.', 'Repeat without the score, then verify against your markings.']}
+ })
+}))
+
+const available=c=>courses[c]?.length===48
 const bookAllowed=id=>!allowedBooks||allowedBooks.includes(String(id))
-const lessonCount=36,assigned=courses.flat().length
+const lessonCount=288,assigned=courses.flat().length
 const kit={H:'Hi-hat',S:'Snare',K:'Kick',T:'Tom'}
 let drumTimer,bar
 function hit(k){
@@ -92,12 +135,20 @@ const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),seq=n=>Arr
 let state={done:{},notes:{},last:0,bpm:60},ctx,tick,play,voice,shift=0,pitch=60,remaining=300
 try{Object.assign(state,JSON.parse(localStorage[storageName('cadence1')]||'{}'))}catch{}
 function save(){try{localStorage[storageName('cadence1')]=JSON.stringify(state);workspaceSync.changed()}catch{if(!$('#warn'))document.body.insertAdjacentHTML('afterbegin','<div id=warn>Storage unavailable. Progress lasts until this page closes.</div>')}}
-function count(c){return courses[c].filter((_,i)=>state.done[c*6+i]).length}
+function count(c){return courses[c].filter((_,i)=>state.done[lessonId(c,i)]).length}
 function wave(){return `<svg class=wave viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#edcc8f">${seq(36).map(i=>`<path opacity="${i%7===0?.7:.29}" stroke-width=".8" d="M-30 ${286+i*3} C220 ${330-i*7},255 ${-30+i*10},660 ${-15+i*6}"/>`).join('')}${[[179,194,-10],[305,142,12],[470,103,-14],[398,217,10]].map(([x,y,a],i)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${i===1?1.15:.76})" fill="#f1d197"><ellipse rx="13" ry="9" transform="rotate(-23)"/><path stroke-width="3" d="M11 -3V-66"/>${i%2?'':'<path d="M11 -66q37 26 13 48q11-21-13-29z"/>'}</g>`).join('')}</svg>`}
 function toolkit(){return '<div class=tools>'+tools.map((t,i)=>`<button class=tool onclick="tool(${i})"><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width="1.7" stroke-linecap=round><path d="${paths[i]}"/></svg><div>${t}<span>${['Keep a steady beat','Check a note','Set a focus session'][i]}</span></div></button>`).join('')+'</div>'}
-function card(n,c){return `<button class=card onclick="go('course/${c}')"><div class=photo style="background-position:${c%2*100}% ${c<2?18:82}%;${c===4?'background:url(flute.webp) center/cover':c===5?'background:url(drums.webp) center/cover':''}"></div><div class=info><div class=row><h3>${n}</h3><span class=circle>›</span></div><p>${count(c)} of 6 lessons complete</p><div class=bar><i style="width:${count(c)/6*100}%"></i></div></div></button>`}
+function card(n,c){return `<button class=card onclick="go('course/${c}')"><div class=photo style="background-position:${c%2*100}% ${c<2?18:82}%;${c===4?'background:url(flute.webp) center/cover':c===5?'background:url(drums.webp) center/cover':''}"></div><div class=info><div class=row><h3>${n}</h3><span class=circle>›</span></div><p>${count(c)} of 48 lessons complete</p><div class=bar><i style="width:${count(c)/48*100}%"></i></div></div></button>`}
 function go(h){location.hash=h}
-function listing(c){return courses[c].map(([t],i)=>`<button class="row item" onclick="go('lesson/${6*c+i}')"><small>${state.done[c*6+i]?'&#10003;':'0'+(i+1)}</small><div>${t}</div><span class=muted>${i<3?'Basics':'Technique'}</span> ›</button>`).join('')}
+function semesterList(c,l,open=false){
+ const rows=seq(12).map(j=>lessonId(c,l*12+j))
+ return '<details class=panel '+(open?'open':'')+'><summary><b>'+levels[l]+'</b> · '+rows.filter(k=>state.done[k]).length+' / 12</summary>'+rows.map((k,j)=>'<button class="row item" onclick="go(\'lesson/'+k+'\')"><small>'+(state.done[k]?'✓':String(j+1).padStart(2,'0'))+'</small><div>'+courses[c][l*12+j][0]+'</div> ›</button>').join('')+'</details>'
+}
+function listing(c){
+ const first=courses[c].findIndex((_,i)=>!state.done[lessonId(c,i)])
+ const active=lessonCourse(state.last)===c?lessonIndex(state.last):Math.max(0,first)
+ return seq(4).map(l=>semesterList(c,l,l===Math.floor(active/12))).join('')
+}
 function flute(){return `<details class=panel open><summary>Concert flute fingerings</summary><p>Hold the left B thumb key and right E♭ pinky key for all five notes. Read each hand from index to middle to ring finger. Filled circles mean press.</p>${['B4','A4','G4','F4','E4'].map((n,i)=>`<div style="font:17px/2 monospace">${n}　 L ${('●'.repeat(i+1)+'○○○○○').slice(0,3)}　 R ${('●'.repeat(i+1)+'○○○○○').slice(3,6)}</div>`).join('')}</details>`}
 const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1']
 const embedded=document.getElementById('privatePages')
@@ -106,14 +157,14 @@ const allRefs=[...new Set(study.flatMap(s=>s[0]))]
 function pageTitle(key){let [i,n]=key.split('-');return titles[i]+' · PDF p. '+n}
 function bookPanel(id){
  let [keys,task]=study[id];if(!keys.length)return ""
- return `<section class="panel reading"><small>Book practice${id>=18&&id<24?' · Voice Lessons Handbook':id>=6&&id<12?' · Essential Elements 2000':''}</small><p>${task}</p>
+ return `<section class="panel reading"><small>${id>=36?'Foundation review':'Book practice'}${id>=18&&id<24?' · Voice Lessons Handbook':id>=6&&id<12?' · Essential Elements 2000':''}</small><p>${task}</p>
  ${keys.map(k=>`<button class=ref data-ref="${k}" onclick="readPage('${k}')">${pageTitle(k)} <span>›</span></button>`).join('')}
  ${keys.every(k=>scans?.[k]||hasBook(k.split('-')[0]))?'':'<div id=setupBooks><p class=muted>Find references and optional offline pages in Books.</p><button class=outline onclick="go(\'books\')">View books</button></div>'}</section>`
 }
 function shelf(){
  return `<div class=lesson><h1>Practice books</h1><p>Assigned references · ${allRefs.length} selected pages · PDF page numbers include covers.</p>${cloudPanel()}
  <div class=panel>${scans?`<h3>Pages available</h3><p>${embedded?'This private edition includes the selected pages. Keep this file off public sites.':'These pages are local to this browser.'}</p>${!embedded&&!scans['8-4']?'<p>For the new violin pages, import the updated private edition or add the violin book to Cloud books.</p><input type=file accept=".html" style="max-width:100%" aria-label="Update private pages" onchange="importPages(this.files[0])">':''}${embedded?'':'<button class=outline onclick="removePages()">Remove local pages</button>'}`:`<h3>Optional offline pages</h3><p>Select your Cadence private HTML file to load the reference pages on this device. The file stays in your browser.</p><input aria-label="Choose private HTML" style="max-width:100%" type=file accept=".html,text/html" onchange="importPages(this.files[0])">`}<div role=status id=status></div></div>
- ${titles.map((t,i)=>!bookAllowed(i)?'':`<details class=panel><summary><b>${t}</b></summary>${study.map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[Math.floor(j/6)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[Math.floor(j/6)][j%6][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
+ ${titles.map((t,i)=>!bookAllowed(i)?'':`<details class=panel><summary><b>${t}</b></summary>${study.slice(0,36).map(([keys],j)=>{let refs=keys.filter(k=>k.startsWith(i+'-'));return refs.length?`<button class=ref onclick="go('lesson/${j}')"><div><small>${names[lessonCourse(j)]} · PDF ${refs.map(k=>k.split('-')[1]).join(', ')}</small><br>${courses[lessonCourse(j)][lessonIndex(j)][0]}</div> ›</button>`:''}).join('')}</details>`).join('')}</div>`
 }
 async function readPage(k){
  if(!bookAllowed(k.split('-')[0]))return
@@ -186,7 +237,7 @@ leaveScores()
 stopLab()
 if(modal.open)modal.close()
 stop();endDrone();resetEar();shift=0
-let [page,v]=location.hash.slice(1).split('/'),id=Number(v)||0,c=Math.floor(id/6),i=id%6,total=Object.keys(state.done).filter(n=>available(Math.floor(n/6))).length,last=state.last,lc=Math.floor(last/6)
+let [page,v]=location.hash.slice(1).split('/'),id=Number(v)||0,c=lessonCourse(id),i=lessonIndex(id),total=Object.keys(state.done).filter(n=>available(lessonCourse(n))).length,last=state.last,lc=lessonCourse(last)
 if(!Number.isInteger(id)||id<0||id>=lessonCount||page==='course'&&id>=names.length){go('studio');return}
 $('nav').innerHTML=labels.map((n,j)=>`<button class="${j===(page==='scores'?4:page==='books'?3:page==='progress'?2:['course','lesson','lessons','academy'].includes(page)?1:0)?'active':''}" onclick="go('${j===4?"scores":n.toLowerCase()}')">${n}</button>`).join('')
 if(!available(lc)){lc=Math.max(0,courses.findIndex(x=>x.length));last=lc*6}
@@ -198,23 +249,23 @@ let cards=assigned?`<div class=grid>${names.map((n,i)=>available(i)?card(n,i):''
 if(page==='academy'&&id<24){main.innerHTML=academy(id);$('#work').value=recordFor(id).work||'';$('#interpret').value=recordFor(id).notes||''}
 else if(page==='scores'){main.innerHTML=scorePage(v);loadScores()}
 else if(page==='books')main.innerHTML=shelf()
-else if(page==='lessons')main.innerHTML='<h1>Lessons</h1><p>Choose a course and start at any lesson.</p>'+cards
+else if(page==='lessons')main.innerHTML='<h1>Lessons</h1><p class=muted>'+assigned+' guided lessons · 12 per semester</p><p>Choose a course and start at any lesson.</p>'+cards
 else if(page==='progress'){
 main.innerHTML=`<h1>Progress</h1><button class=primary onclick="examCenter()">Examination center</button><p>${total} of ${assigned} lessons complete</p>${workspaceSync.panel()}${cards}${transcript()}<h2 class=heading>Practice journal</h2><section></section>`
-let ids=seq(lessonCount).filter(k=>available(Math.floor(k/6))&&(state.done[k]||state.notes[k]||state.reviews?.[k]?.length))
-$('section').innerHTML=ids.map(k=>`<button class=item onclick="go('lesson/${k}')">${names[Math.floor(k/6)]} · ${courses[Math.floor(k/6)][k%6][0]} ${state.done[k]?'&#10003; '+state.done[k]:''}<div class=muted style="white-space:pre-wrap;overflow-wrap:anywhere" id="j${k}"></div></button>`).join('')||'<p>Complete a lesson or write a practice note to see it here.</p>'
+let ids=seq(lessonCount).filter(k=>available(lessonCourse(k))&&(state.done[k]||state.notes[k]||state.reviews?.[k]?.length))
+$('section').innerHTML=ids.map(k=>`<button class=item onclick="go('lesson/${k}')">${names[lessonCourse(k)]} · ${courses[lessonCourse(k)][lessonIndex(k)][0]} ${state.done[k]?'&#10003; '+state.done[k]:''}<div class=muted style="white-space:pre-wrap;overflow-wrap:anywhere" id="j${k}"></div></button>`).join('')||'<p>Complete a lesson or write a practice note to see it here.</p>'
 ids.forEach(k=>$('#j'+k).textContent=[state.notes[k],lastReview(k)].filter(Boolean).join('\n'))
 }
-else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 6 lessons complete</p>${scoreLink(id)}${termLink(id)}${studioIntro(id)}${listing(id)}<p class=muted>Book practice · ${[...new Set(study.slice(6*id,6*id+6).flatMap(s=>s[0].map(k=>titles[k.split("-")[0]])))].join(" / ")}</p></div>`
+else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 48 lessons complete</p>${scoreLink(id)}${termLink(id)}${studioIntro(id)}${listing(id)}<p class=muted>Book practice · ${[...new Set(study.slice(6*id,6*id+6).flatMap(s=>s[0].map(k=>titles[k.split("-")[0]])))].join(" / ")}</p></div>`
 else if(page==='lesson'){
 state.last=id;state.started=true;save()
 let [title,notes,a,b,d]=courses[c][i]
-main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')">← ${names[c]} lessons</button><br><small>${names[c]} / Lesson 0${i+1} of 06</small><h1>${title}</h1>${studioPlan(id)}${c===5?drums(notes):`<div class=panel><h3>Listen & repeat</h3><p>Tap a note or play the sequence at <span id="tempoText">${state.bpm}</span> BPM.</p><div class=notes></div>${c===1?'<p class=muted>Below each pitch you’ll see the string and finger. 0 means open, 1 is index, 2↑ is high middle finger and 3 is ring finger.</p>':'<br>'}<button class=primary id=listen onclick="example()">▶ Play sequence</button> ${c===3?' <label>Shift <select onchange="stop();endDrone();shift=+this.value;drawNotes()">'+seq(25).map(x=>`<option ${x===12?'selected':''}>${x-12}</option>`).join('')+'</select> semitones</label>':''}</div>`}${c===4?flute():''}${termLink(c)}<h2>How to practice</h2><ol><li>${a}</li><li>${b}</li></ol>${bookPanel(id)}${reviewPanel(id)}<div class=panel><small>Self-check</small><p>${d}</p><button class=primary onclick="complete(${id})">${state.done[id]?'&#10003; Completed · Undo':'Mark complete'}</button></div>${toolkit()}${theoryPanel(c)}<div class=panel><label>Practice notes<textarea placeholder="What will you work on next?" oninput="state.notes[${id}]=this.value;save()"></textarea></label><span class=muted>Auto-saved · Sync status in Progress</span></div><div class=row><button onclick="go('course/${c}')">Course overview</button>${i<5?`<button class=primary onclick="go('lesson/${id+1}')">Next lesson →</button>`:'<button class=primary onclick="go(\'lessons\')">All courses →</button>'}</div></div>`
+main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')">← ${names[c]} lessons</button><br><small>${names[c]} / ${levels[Math.floor(i/12)]} · Lesson ${i%12+1} of 12</small><h1>${title}</h1>${studioPlan(id)}${id>=36?'':c===5?drums(notes):`<div class=panel><h3>Listen & repeat</h3><p>Tap a note or play the sequence at <span id="tempoText">${state.bpm}</span> BPM.</p><div class=notes></div>${c===1?'<p class=muted>Below each pitch you’ll see the string and finger. 0 means open, 1 is index, 2↑ is high middle finger and 3 is ring finger.</p>':'<br>'}<button class=primary id=listen onclick="example()">▶ Play sequence</button> ${c===3?' <label>Shift <select onchange="stop();endDrone();shift=+this.value;drawNotes()">'+seq(25).map(x=>`<option ${x===12?'selected':''}>${x-12}</option>`).join('')+'</select> semitones</label>':''}</div>`}${c===4&&id<36?flute():''}<div class=panel><small>Repertoire · ${levels[Math.floor(i/12)]}</small><p>${picks[c][Math.floor(i/12)]}</p>${scoreLink(c,Math.floor(i/12))}<button onclick="go('academy/${c*4+Math.floor(i/12)}')">Open semester</button></div>${id<36?`<h2>How to practice</h2><ol><li>${a}</li><li>${b}</li></ol>`:''}${bookPanel(id)}${reviewPanel(id)}<div class=panel><small>Self-check</small><p>${d}</p><button class=primary onclick="complete(${id})">${state.done[id]?'&#10003; Completed · Undo':'Mark complete'}</button></div>${toolkit()}${theoryPanel(c)}<div class=panel><label>Practice notes<textarea placeholder="What will you work on next?" oninput="state.notes[${id}]=this.value;save()"></textarea></label><span class=muted>Auto-saved · Sync status in Progress</span></div><div class=row><button onclick="go('course/${c}')">Course overview</button>${i<47?`<button class=primary onclick="go('lesson/${lessonId(c,i+1)}')">Next lesson →</button>`:'<button class=primary onclick="go(\'lessons\')">All courses →</button>'}</div></div>`
 $('textarea').value=state.notes[id]||''
-if(c!==5){window.pattern=notes.split(' ');drawNotes()}
+if(id<36&&c!==5){window.pattern=notes.split(' ');drawNotes()}
 }
 else if(!assigned)main.innerHTML='<h1>My studio</h1>'+cards+'<h2>Practice tools</h2>'+toolkit()
-else main.innerHTML=`<div class=hero>${wave()}<div class=copy><small>♪　 Your practice room</small><h1>${state.started?'Welcome back.':'Ready to practice?'}</h1><p>${state.started?names[lc]+' · '+courses[lc][last%6][0]:'Choose a course to begin.'}</p><button onclick="go('lesson/${last}')">▶　${state.started?'Resume lesson':'Start '+names[lc]+' lesson'}</button></div></div>${termLink(lc)}<div class="row heading"><h2>My courses</h2><span class=muted>${total} / ${assigned} lessons complete</span></div>${cards}<h2 class=heading>Practice tools</h2>${toolkit()}${theoryPanel(lc)}`
+else main.innerHTML=`<div class=hero>${wave()}<div class=copy><small>♪　 Your practice room</small><h1>${state.started?'Welcome back.':'Ready to practice?'}</h1><p>${state.started?names[lc]+' · '+courses[lc][lessonIndex(last)][0]:'Choose a course to begin.'}</p><button onclick="go('lesson/${last}')">▶　${state.started?'Resume lesson':'Start '+names[lc]+' lesson'}</button></div></div>${termLink(lc)}<div class="row heading"><h2>My courses</h2><span class=muted>${total} / ${assigned} lessons complete</span></div>${cards}<h2 class=heading>Practice tools</h2>${toolkit()}${theoryPanel(lc)}`
 if(!owner&&['','studio','progress'].includes(page)){
  const link=document.createElement('button')
  link.className='outline';link.textContent='My assignments';link.onclick=()=>window.openPractice()
@@ -229,7 +280,7 @@ if(!owner&&['','studio','progress'].includes(page)){
 }
 workspaceSync.paint();setupTheory();window.scrollTo(0,0)
 }
-function complete(k){logActivity(names[Math.floor(k/6)]+' · '+courses[Math.floor(k/6)][k%6][0]+(state.done[k]?' · Reopened':' · Completed'));if(state.done[k])delete state.done[k];else state.done[k]=new Date().toLocaleDateString('en-GB');save();let y=scrollY;render();scrollTo(0,y)}
+function complete(k){logActivity(names[lessonCourse(k)]+' · '+courses[lessonCourse(k)][lessonIndex(k)][0]+(state.done[k]?' · Reopened':' · Completed'));if(state.done[k])delete state.done[k];else state.done[k]=new Date().toLocaleDateString('en-GB');save();let y=scrollY;render();scrollTo(0,y)}
 
 const chrom='C C# D D# E F F# G G# A A# B'.split(' ')
 function nameOf(m){return chrom[m%12]+(Math.floor(m/12)-1)}

@@ -26,6 +26,7 @@ function academy(n){
  return `<div class="lesson acad"><button class=back onclick="go('course/${c}')">← ${names[c]} lessons</button>
  <h1>${names[c]} academy</h1>
  <div>${levels.map((x,j)=>`<button class="${j===l?'primary':'outline'}" onclick="go('academy/${4*c+j}')">${j+1} · ${x}${recordFor(4*c+j).passed?' ✓':''}</button>`).join('')}</div>
+ ${semesterList(c,l,true)}
  <div class=term><small>Semester ${l+1} · ${levels[l]} · 12 weeks</small><h2>Weeks 1–4 · Technique</h2><p>${projects[c][l]}</p>
  <button onclick="go('lesson/${id}')">Review fundamentals · ${courses[c][id%6][0]} →</button></div>
  <section class=panel><small>Weeks 5–8</small><h2>Repertoire workshop</h2><p>Suggested study · ${picks[c][l]}</p>${assignmentDetails(r.scoreId)}${scoreLink(c,l)}<p>${repertoire[l]}</p>

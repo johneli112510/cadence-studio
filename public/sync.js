@@ -21,7 +21,7 @@ const workspaceSync=(()=>{
   for(const [key,remote] of problems){
    const d=document.createElement('details'),title=document.createElement('summary')
    const parts=key.split('/'),n=Number(parts[1])
-   const name=['notes','reviews','done'].includes(parts[0])?(courses[Math.floor(n/6)]?.[n%6]?.[0]||'Lesson '+(n+1)):parts[0]==='terms'?names[n>>2]+' · '+levels[n%4]+' · '+parts[2]:key
+   const name=['notes','reviews','done'].includes(parts[0])?(courses[lessonCourse(n)]?.[lessonIndex(n)]?.[0]||'Lesson '+(n+1)):parts[0]==='terms'?names[n>>2]+' · '+levels[n%4]+' · '+parts[2]:key
    title.textContent='Review two versions · '+name;d.append(title)
    const p=document.createElement('p')
    p.textContent=isInk(key)?'Both devices edited this page. Choosing one replaces the other.':'Here · '+JSON.stringify(last[key]??null)+' | Cloud · '+JSON.stringify(remote.value)
