@@ -13,9 +13,9 @@ function clearScores(){leaveScores();scores=[]}
 function scorePage(v){
  return `<div class="lesson scores"><small>Cadence · Score studio</small><h1>Repertoire library</h1>
  <section class=panel><input type=search id=sq placeholder="Search by title or composer" aria-label="Search by title or composer" oninput="drawScores()">
+ <details id=uploadIndex style="margin-top:14px"><summary>Repertoire index · 100 entries</summary>${owner&&libraryKey?'<p>Review similar titles before uploading. Link an existing PDF or choose a new one for each entry.</p>':''}<input type=search placeholder="Search 100 entries" aria-label="Search repertoire index"><div>Loading scores…</div></details>
  </section>
  <section class=panel ${owner?"":"hidden"}>${libraryKey?`<button onclick="lockBooks()">End owner session</button>
- <details id=uploadIndex><summary>Upload index</summary><p>Review similar titles before uploading. Link an existing PDF or choose a new one for each entry.</p><input type=search placeholder="Search 100 entries" aria-label="Search upload index"><div>Loading scores…</div></details>
  <details open><summary>Upload scores</summary><form id=scoreUpload onsubmit="uploadScore(event)">
  <label>PDFs · 90 MiB each<input multiple onchange="prepareBatch(this)" required type=file id=scoreFile accept="application/pdf,.pdf"></label>
  <p class=muted>Name each file Composer – Title.pdf to fill in both fields automatically.</p>

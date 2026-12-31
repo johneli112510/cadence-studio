@@ -112,12 +112,13 @@ function likely(row,b){
 }
 function mount(){
  const host=$('#uploadIndex')
- if(!host||!libraryKey||!owner)return
+ if(!host)return
+ const manage=owner&&!!libraryKey
  const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n}
  const button=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;return b}
- const linked=(r,b)=>Array.isArray(b.indexIds)&&b.indexIds.includes(r.id)
+ const linked=(r,b)=>(manage||!b.private)&&Array.isArray(b.indexIds)&&b.indexIds.includes(r.id)
  const count=rs=>rs.filter(r=>scores.some(b=>linked(r,b))).length
- host.querySelector('summary').textContent='Upload index · '+count(rows)+' / 100 linked'
+ host.querySelector('summary').textContent='Repertoire index · '+count(rows)+' / 100 '+(manage?'linked':'available')
  const content=host.querySelector('div'),search=host.querySelector('input')
  const expanded=new Set([...content.querySelectorAll('details[open]')].map(n=>n.dataset.group))
  function draw(){
@@ -130,16 +131,20 @@ function mount(){
    const section=el('details')
    section.dataset.group=group
    section.open=!!q||expanded.has(group)
-   section.append(el('summary',group+' · '+count(all)+' / 20 linked'))
+   section.append(el('summary',group+' · '+count(all)+' / 20 '+(manage?'linked':'available')))
    content.append(section)
    for(const row of matches){
     const found=scores.find(b=>linked(row,b))
-    const possible=scores.filter(b=>likely(row,b))
+    const possible=manage?scores.filter(b=>likely(row,b)):[]
     const item=el('details')
     item.style.cssText='padding:12px 0;border-top:1px solid #deded5;overflow-wrap:anywhere'
-    item.append(el('summary',row.id.slice(-2)+' · '+row.title+' — '+(found?'Linked':possible.length?'Review match':'Pending')),
+    item.append(el('summary',row.id.slice(-2)+' · '+row.title+' — '+(found?(manage?'Linked':'Available'):!manage?'No PDF':possible.length?'Review match':'Pending')),
      el('p',row.composer+' · '+row.kind),el('small',row.focus))
     section.append(item)
+    if(!manage){
+     if(found)item.append(button('Read score',()=>openScore(scores.indexOf(found))))
+     continue
+    }
     const status=el('p');status.setAttribute('role','status')
     async function change(b,remove){
      if(busy||batch.length){status.textContent='Finish the current upload first.';return}
