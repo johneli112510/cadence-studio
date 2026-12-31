@@ -11,7 +11,7 @@ function load(policy){
 }
 const full=load({})
 const seen=new Set(),titles=new Set()
-for(let c=0;c<7;c++){
+for(let c=0;c<9;c++){
  assert.equal(full.courses[c].length,48)
  for(let i=0;i<48;i++){
   const id=full.lessonId(c,i)
@@ -19,13 +19,18 @@ for(let c=0;c<7;c++){
   assert.equal(full.lessonIndex(id),i)
   assert.equal(full.lessonCourse(id),c)
   if(c<6)assert.ok(full.study[id][0].length)
-  else assert.ok(id>=288&&full.courses[c][i].length===5)
+  else if(c===6)assert.ok(id>=288&&full.courses[c][i].length===5)
+  else{
+   const [,p,task,check]=full.courses[c][i]
+   assert.ok(+p>=1&&+p<=(c===7?48:44)&&task&&check)
+   assert.deepEqual(full.study[id][0],[(c+4)+'-'+p])
+  }
   seen.add(id);titles.add(full.courses[c][i][0])
  }
 }
-assert.equal(seen.size,336)
-assert.equal(titles.size,336)
-assert.equal(full.assigned,336)
+assert.equal(seen.size,432)
+assert.equal(titles.size,432)
+assert.equal(full.assigned,432)
 for(let id=288;id<336;id++){
  const [a,b=a]=full.courses[6][id-288][1].split('–').map(Number)
  assert.ok(a>0&&b>=a&&b<=87)
@@ -39,6 +44,11 @@ for(const slot of ['9','10']){
 }
 assert.equal(load({courses:['6'],books:[]}).study.flatMap(s=>s[0]).length,0)
 assert.equal(load({courses:['6']}).assigned,48)
+for(const c of [7,8]){
+ const only=load({courses:[String(c)],books:[]})
+ assert.equal(only.assigned,48)
+ assert.equal(only.study.flatMap(s=>s[0]).length,0)
+}
 const one=load({courses:['1'],books:[]})
 assert.equal(one.assigned,48)
 assert.ok(!one.available(0)&&one.available(1))

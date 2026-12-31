@@ -93,7 +93,7 @@ const client=String.raw`function client(mode,mail,native,academy){
   }
  }
  let users=[],filter='pending'
- const instruments=['Piano','Violin','Guitar','Singing','Flute','Drums','Conducting']
+ const instruments=['Piano','Violin','Guitar','Singing','Flute','Drums','Conducting','Viola','Cello']
  const level=['Beginner','Intermediate','Advanced','Performance']
  function node(tag,text,cls){
   const el=document.createElement(tag)
@@ -117,7 +117,7 @@ const client=String.raw`function client(mode,mail,native,academy){
    return (await r.json()).books
   }
   const [{policy,revision},books,scores]=await Promise.all([post('permissions',{id:user.id}),list('books'),list('scores')])
-  const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1','Your Guide to Basic Conducting · Frank K. Hukporti','Conducting Technique · Brock McElheran']
+  const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1','Your Guide to Basic Conducting · Frank K. Hukporti','Conducting Technique · Brock McElheran','Essential Elements · Viola','O’Connor Method · Cello Book 1']
   const refs=new Map(titles.map((name,i)=>[String(i),name]))
   for(const b of books)if(!refs.has(b.id))refs.set(b.id,b.name)
   box.replaceChildren(node('h3','Student access'),node('small','All includes future additions. Selected only with no checks blocks the category.'))
@@ -165,7 +165,7 @@ const client=String.raw`function client(mode,mail,native,academy){
    if(report){
     const count=report.courses.reduce((n,c)=>n+c.done.length,0)
     const passed=report.courses.reduce((n,c)=>n+c.passed.length,0)
-    box.append(node('h3',count+' / 336 lessons · '+passed+' / 24 juries'))
+    box.append(node('h3',count+' / 432 lessons · '+passed+' / 24 juries'))
     box.append(node('small','Synced progress · Jury results are self-assessed.'))
     for(const [i,c] of report.courses.entries()){
      const d=node('details',''),label=node('summary','')

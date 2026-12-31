@@ -1,10 +1,10 @@
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}})
 const schema='CREATE TABLE IF NOT EXISTS workspace_items (account TEXT NOT NULL, item TEXT NOT NULL, revision TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(account,item))'
 let initialized
-const allowed=/^(?:activity\/\d{13}-[a-f0-9-]{36}|bpm|started|last|skills\/[01]\/best|theory\/(?:[0-9]|1[0-5])\/best|(?:done|notes|reviews)\/(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-7][0-9]|28[0-9]|29[0-9]|3[0-2][0-9]|33[0-5])|terms\/(?:[0-9]|1[0-9]|2[0-3])\/(?:work|notes|result|passed|scoreId|best)|sheetNotes\/[a-f0-9]{32}\/(?:bars|page|end|bpm|notes|stage)|(?:bookmarks|positions)\/[a-zA-Z0-9_.:"-]+|ink\/[a-zA-Z0-9_.:"-]+)$/
+const allowed=/^(?:activity\/\d{13}-[a-f0-9-]{36}|bpm|started|last|skills\/[01]\/best|theory\/(?:[0-9]|1[0-5])\/best|(?:done|notes|reviews)\/(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-7][0-9]|28[0-9]|29[0-9]|3[0-9]{2}|4[0-2][0-9]|43[01])|terms\/(?:[0-9]|1[0-9]|2[0-3])\/(?:work|notes|result|passed|scoreId|best)|sheetNotes\/[a-f0-9]{32}\/(?:bars|page|end|bpm|notes|stage)|(?:bookmarks|positions)\/[a-zA-Z0-9_.:"-]+|ink\/[a-zA-Z0-9_.:"-]+)$/
 function valid(k,v){
  if(v===null)return true
- if(k==='last')return Number.isInteger(v)&&v>=0&&v<336
+ if(k==='last')return Number.isInteger(v)&&v>=0&&v<432
  if(k==='bpm')return Number.isInteger(v)&&v>=40&&v<=200
  if(k==='started'||k.endsWith('/passed')||k.startsWith('bookmarks/'))return typeof v==='boolean'
  if(k.startsWith('positions/'))return Number.isInteger(v)&&v>0
@@ -59,10 +59,10 @@ export async function workspace(r,env,id){
 export async function learningReport(db,id){
  await db.prepare(schema).run()
  const {results}=await db.prepare("SELECT item,data FROM workspace_items WHERE account=? AND data NOT IN ('null','@') AND (item GLOB 'done/*' OR item GLOB 'terms/*/passed' OR item GLOB 'terms/*/best')").bind(id).all()
- const courses=Array.from({length:7},()=>({done:[],passed:[],best:{}}))
+ const courses=Array.from({length:9},()=>({done:[],passed:[],best:{}}))
  for(const row of results){
   const [group,index,field]=row.item.split('/'),n=Number(index),value=JSON.parse(row.data)
-  if(group==='done'&&value&&n>=288){courses[6].done.push({lesson:n-287,date:value});continue}
+  if(group==='done'&&value&&n>=288){courses[Math.floor(n/48)].done.push({lesson:n%48+1,date:value});continue}
   if(group==='done'&&value)courses[n<36?Math.floor(n/6):Math.floor((n-36)/42)].done.push({lesson:n<36?n%6+1:(n-36)%42+7,date:value})
   if(group==='terms'){
    const course=courses[Math.floor(n/4)]

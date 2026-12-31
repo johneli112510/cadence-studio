@@ -60,9 +60,18 @@ async function pdfEngine(){
  pdf.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.min.mjs?v=142'
  return pdf
 }
+function bowedSlot(name){
+ const key=name.toLowerCase().replace(/[^a-z0-9]/g,'')
+ if(key==='essentialelementsviolapdf')return 11
+ if(/^oconn?ormethodcellobook1pdf$/.test(key))return 12
+}
 function matchGuide(input){
  const file=input.files[0]
- if(file&&techniqueName(file.name)){
+ if(file&&bowedSlot(file.name)){
+  const id=bowedSlot(file.name)
+  $('#slot').value=String(id)
+  message('Matched to '+titles[id]+'. Check the selection before uploading.')
+ }else if(file&&techniqueName(file.name)){
   $('#slot').value='10'
   message('Matched to Conducting Technique · 141 PDF pages. Check the selection before uploading.')
  }else if(file&&guideName(file.name)){
@@ -90,6 +99,8 @@ async function uploadBook(e){
   const task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false})
   try{
    const doc=await task.promise
+   if(slot==='11'&&doc.numPages!==48)throw Error('Choose the 48-page Essential Elements Viola PDF.')
+   if(slot==='12'&&doc.numPages!==44)throw Error('Choose the 44-page O’Connor Method Cello Book 1 PDF.')
    if(slot==='10'&&doc.numPages!==141)throw Error('Choose the 141-page Conducting Technique edition by Brock McElheran.')
    if(slot==='9'&&doc.numPages!==87)throw Error('Choose the 87-page Conducting guide including the cover.')
    if(slot==="8" &&doc.numPages!==50)throw Error("Choose the 50-page Essential Violin edition.")
@@ -193,7 +204,7 @@ async function importSet(e){
  button.disabled=true;log.textContent=''
  for(const file of files){
   if(!key||key!==libraryKey||!log.isConnected)break
-  const slot=techniqueName(file.name)?10:guideName(file.name)?9:originalFilenames.indexOf(file.name.toLowerCase())
+  const slot=bowedSlot(file.name)??(techniqueName(file.name)?10:guideName(file.name)?9:originalFilenames.indexOf(file.name.toLowerCase()))
   const entry=document.createElement('li')
   log.append(entry)
   if(slot<0){entry.textContent=file.name+' — unmatched, use single upload.';continue}
@@ -202,7 +213,7 @@ async function importSet(e){
   try{
    if(file.size>90*1048576||!(await file.slice(0,5).text()).startsWith('%PDF-'))throw Error('Invalid PDF or file too large.')
    const pdf=await pdfEngine(),task=pdf.getDocument({data:await file.arrayBuffer(),isEvalSupported:false})
-   try{if((await task.promise).numPages!==[185,31,49,1,356,34,19,22,50,87,141][slot])throw Error('Page count differs. Check the edition.')}
+   try{if((await task.promise).numPages!==[185,31,49,1,356,34,19,22,50,87,141,48,44][slot])throw Error('Page count differs. Check the edition.')}
    finally{await task.destroy()}
    if(key!==libraryKey||!log.isConnected)break
    entry.textContent=titles[slot]+' — uploading…'

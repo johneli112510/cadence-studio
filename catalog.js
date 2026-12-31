@@ -1,3 +1,4 @@
+import {viola,cello} from './bowed.js'
 import {conducting} from './conducting.js'
 import {guided} from './guided.js'
 const names=['Piano','Violin','Guitar','Singing']
@@ -838,7 +839,7 @@ export function memberLibrary(policy={},revision=''){
  const allowed=i=>!policy.courses||policy.courses.includes(String(i))
  const filter=(list,step=1)=>list.map((v,i)=>allowed(Math.floor(i/step))?v:null)
  const data={
-  guided:filter(guided),courses:filter([...courses,conducting]).map(row=>row||[]),projects:filter(projects),
+  guided:filter(guided),courses:filter([...courses,conducting,viola,cello]).map(row=>row||[]),projects:filter(projects),
   study:study.map(([keys,text],i)=>{
    if(!allowed(Math.floor(i/6)))return [[], '']
    const refs=keys.filter(k=>!policy.books||policy.books.includes(k.split('-')[0]))
