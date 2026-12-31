@@ -187,6 +187,15 @@ async function api(r,env,url,who,ctx){
  if(action==='exams')return examinations(bucket,who,body,read,json,error)
  if(action==='assignments')return assignments(bucket,who,body,read,json,error)
  if(action!=='logout'&&who.id!=='owner')return error('Owner only.',403)
+ if(action==='testMail'){
+  if(!ready)return error('Email sending is unavailable.',503)
+  if(!await throttle(r,bucket,'testMail',3))return error('Test limit reached. Please try later.',429)
+  const owner=(await read(bucket,'owner'))?.user
+  if(!owner?.email)return error('Owner email unavailable.')
+  const sent=await sendMail(env,owner.email,'Academy email test','Cadence accepted your request to test email sending. Reply to this message to check your academy inbox routing. Never include a password or verification code.')
+  if(!sent)return error('Test failed. Check Cloudflare Email Sending, the domain and allowed recipients.',502)
+  return json({ok:true})
+ }
  if(action==='list'){
   const page=await bucket.list({prefix,limit:30,cursor:body.cursor||undefined})
   const users=[]
@@ -265,7 +274,7 @@ export async function access(r,env,serve,ctx){
   if(path.startsWith('/account/'))return api(r,env,url,who,ctx).catch(()=>error('Account service unavailable.',503))
   if(path==='/admin'||path==='/admin/'||path==='/login'||!who){
    if(path.startsWith('/api/')||(!who&&!['/','/index.html','/login','/admin','/admin/'].includes(path)))return error('Sign in required.',401)
-   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login',mailReady(env)),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
+   return new Response(portal(path.startsWith('/admin')?(who?.id==='owner'?'dashboard':'owner'):'login',mailReady(env),typeof env.ACADEMY_MAIL?.send==='function'),{headers:{...headers,'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
   }
   if(path==='/api/practice-audio')return await practiceAudio(r,env.BOOKS,who,read,json,error)
   if(path==='/api/workspace')return await workspace(r,env,who.id)

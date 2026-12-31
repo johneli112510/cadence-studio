@@ -1,12 +1,13 @@
+import {academy} from './mail.js'
 import {openPractice} from './assignments.js'
-export function portal(mode,mail=false){
+export function portal(mode,mail=false,native=false){
  return `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cadence · Access</title>
  <style>*{box-sizing:border-box}body{margin:0;background:#f8f7f2;color:#193e34;font:16px/1.55 system-ui}main{width:min(92%,${mode==='dashboard'?840:460}px);margin:6vh auto}h1,.logo{font:36px Georgia;margin:12px 0}.logo{font-size:25px;font-weight:bold}section,article{background:white;border:1px solid #dedfd6;border-radius:18px;padding:clamp(15px,4vw,28px);margin:16px 0;overflow-wrap:anywhere}input,textarea,button{font:inherit;border-radius:10px;padding:12px}input,textarea{width:100%;border:1px solid #bdc9c1;margin:5px 0 16px}button{border:0;background:#194d40;color:white;cursor:pointer;margin:4px 5px 4px 0}button:disabled{opacity:.5}.alt{background:#e7eee8;color:#194d40}a{color:#194d40}small,summary{display:block;color:#576c63}summary{cursor:pointer;text-decoration:underline}#msg{color:#913e23}h3{margin:4px 0}label{display:block}p{margin:12px 0}details{margin-top:12px}#users{background:none;border:none;padding:0}#tabs{display:flex;flex-wrap:wrap;gap:5px}#tabs button,article button{font-size:14px;padding:11px;margin:4px 3px 4px 0}article small{margin:8px 0}article p{margin:3px 0}.record{border-top:1px solid #dddcd3;margin-top:18px;padding-top:16px}.course{display:grid;grid-template-columns:85px 1fr 35px;gap:10px;align-items:center;text-decoration:none}.course progress{width:100%;accent-color:#256550}.record details{border-bottom:1px solid #ecebe4;padding-bottom:10px}.record summary{font-weight:600}.record input{margin-top:12px}@media(max-width:490px){#tabs{display:grid;grid-template-columns:1fr 1fr}main{margin-top:24px}} .permissions select{width:100%;font:inherit;padding:8px;border:1px solid #ccc;border-radius:9px;background:white}.permissions input[type=checkbox]{width:auto;margin-right:10px;accent-color:#174838}.permissions label{display:block;padding:6px 0}.permissions details{padding:10px 0;border-bottom:1px solid #ddd}.permissions summary{cursor:pointer;font-weight:600}.permissions section{max-height:240px;overflow:auto}</style>
- <main><div class=logo>♫ Cadence</div><div id=app></div><p id=msg role=status></p></main>
+ <main><div class=logo>♫ Cadence</div><div id=app></div><p id=msg role=status></p><small>Contact the academy · <a href="mailto:${academy}">${academy}</a></small></main>
  ${mode==='dashboard'?'<script src="/exams.js?v=2000"></script>':''}
- <script>${mode==='dashboard'?'window.openPractice='+openPractice+';':''}(${client})('${mode}',${mail})</script></html>`
+ <script>${mode==='dashboard'?'window.openPractice='+openPractice+';':''}(${client})('${mode}',${mail},${native},'${academy}')</script></html>`
 }
-const client=String.raw`function client(mode,mail){
+const client=String.raw`function client(mode,mail,native,academy){
  const app=document.querySelector('#app'),msg=document.querySelector('#msg')
  async function post(action,data={}){
   const res=await fetch('/account/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
@@ -268,7 +269,20 @@ const client=String.raw`function client(mode,mail){
  if(mode!=='dashboard')return login()
  app.innerHTML='<h1>Student dashboard</h1><p id=overview></p><a href="/">Open studio →</a><p>Confirm each student’s identity before approval.</p><input type=search id=search aria-label="Find a student" placeholder="Name, email or reference"><div id=tabs></div><section id=users>Loading…</section>'
  const delivery=node('details','')
- delivery.append(node('summary',mail?'Email settings · Configured':'Email settings · Manual approval only'),node('p',mail?'Registration requires a code. Verified students can recover passwords and receive approval emails. Sender configuration does not guarantee delivery.':'Set RESEND_API_KEY as a Worker secret and CADENCE_FROM to a verified sender address. Redeploy to activate email. Until then, verify identities manually and use Reset password.'))
+ delivery.append(node('summary',mail?'Email settings · '+(native?'Cloudflare':'Resend'):'Email settings · Manual approval only'),
+  node('p',native?'Sender and replies · '+academy:mail?'Replies · '+academy:'Email sending unavailable. Check the ACADEMY_MAIL binding.'))
+ if(mail){
+  const result=node('p','')
+  result.setAttribute('role','status')
+  delivery.append(node('small','Registration codes, password recovery and approval notices. A test goes only to the signed-in owner’s account email.'),
+   button('Send test email',async()=>{
+    result.textContent='Sending…'
+    try{
+     await post('testMail')
+     result.textContent='Accepted for sending. Check your inbox and spam folder. Reply to test incoming mail.'
+    }catch(e){result.textContent=e.message}
+   },true),result)
+ }
  document.querySelector('#overview').after(delivery)
  document.querySelector('#search').oninput=show
  app.append(button('Refresh',refresh,true),button('Sign out',async()=>{await post('logout');location.replace('/admin')},true))

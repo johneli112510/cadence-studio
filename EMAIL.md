@@ -1,12 +1,11 @@
-# Cadence 1.17 · Transactional email
+# Cadence Academy email
 
-The app uses Resend. No recipient list is uploaded. Only the destination, subject and plain-text message are submitted for each send. Never log request bodies or email codes.
+Cadence sends registration and verification codes, password recovery codes and verified student approval notices through the Cloudflare ACADEMY_MAIL binding. The sender and reply address are academy@eligioardales.app. Receiving remains on the existing Cloudflare Email Routing rule. No incoming messages are stored in Cadence.
 
-1. Verify a sending domain at https://resend.com/domains and create a sending-only API key restricted to that domain at https://resend.com/api-keys.
-2. In Cloudflare Workers & Pages → cadence-studio → Settings → Variables and Secrets add both values as **secrets** for production. Use RESEND_API_KEY for the sending key and CADENCE_FROM for a sender on that verified domain, such as Cadence <studio@your-domain.example>. Save and deploy. Keep secrets out of GitHub and chat.
-3. Check /admin → Email settings. Configured means both values exist. Check delivery to your own test mailbox before inviting students. Provider acceptance is not a delivery receipt.
-4. New students request a 15-minute single-use code, enter it in the registration form and await approval. Existing students can use Account help → Verify existing email with their current password. Legacy code-only users must set a password first. Email verification does not replace owner approval.
-5. Approval or restoration sends a notice to a verified address. Retry via the approved student’s Email notification section if the provider rejects it. Approval remains saved.
-6. Forgot password sends a 15-minute code for an eligible verified student. Requesting one leaves the current password active. Completing recovery revokes all sessions. For unverified accounts use the existing owner-assisted reset. Owner recovery still requires the upload key.
+Open /admin → Email settings → Send test email. The owner session determines the recipient. Check delivery and reply to confirm forwarding. Never send a code or password in a reply.
 
-Messages expire after 15 minutes. Resending is limited to once per minute per purpose and email. When the sender settings are absent, manual registration, approval and owner reset remain available. Removing the credentials disables automated delivery and returns registration to manual mode.
+Cloudflare Workers Free can send only to verified destination addresses. Sending to arbitrary students requires Workers Paid and an enabled Email Sending domain. See https://developers.cloudflare.com/workers/wrangler/configuration/#email-bindings.
+
+Keep the inbound routing rule and forwarding destination active. The binding name in wrangler.toml must match the Worker. When the binding exists it takes precedence over legacy Resend credentials. A rejected send is never automatically retried through another provider. If the binding is absent, a previously configured RESEND_API_KEY and CADENCE_FROM still support legacy sending. Without either provider manual registration and owner approval remain available.
+
+Codes are single use and expire in 15 minutes. Verify existing accounts through Account help. Verification does not grant approval. Owner-assisted recovery remains available for unverified students.

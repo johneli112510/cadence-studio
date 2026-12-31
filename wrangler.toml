@@ -15,3 +15,7 @@ bucket_name = "cadence-books"
 [[d1_databases]]
 binding = "WORKSPACE"
 database_name = "cadence-student-workspace"
+
+[[send_email]]
+name = "ACADEMY_MAIL"
+allowed_sender_addresses = ["academy@eligioardales.app"]
