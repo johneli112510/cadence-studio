@@ -9,7 +9,7 @@ function bookView(title,inkKey,docKey){
  const life=new AbortController(), signal=life.signal
  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal})
  modal.className='bookView'
- modal.innerHTML=`<div class="bookStage" aria-label="Page viewer"></div>
+ modal.innerHTML=`<div class="bookScreen"><div class="bookStage" aria-label="Page viewer"></div>
  <div class="bookTop bookBar"><strong></strong><button aria-label="Close" autofocus>✕</button></div>
  <div class="bookBottom bookBar">
  <button id=prevPage aria-label="Previous page">‹</button>
@@ -17,12 +17,14 @@ function bookView(title,inkKey,docKey){
  <button id=nextPage aria-label="Next page">›</button>
  <button id=smaller aria-label="Zoom out">−</button><button id=fitBook>Fit</button><button id=bigger aria-label="Zoom in">+</button>
  </div><div id=loading role=status>Opening…</div>
- <div class="turnHint bookBar">Swipe to turn · Tap center for controls</div>`
+ <div class="turnHint bookBar">Swipe to turn · Tap center for controls</div></div>`
  const stage=$('.bookStage'),name=$('.bookTop strong'),input=$('#pageNo'),label=$('#loading')
  const prev=$('#prevPage'),next=$('#nextPage')
  name.textContent=title
  document.documentElement.classList.add('readingBook')
- const root=document.documentElement
+ // Keep the PDF canvas, toolbar and annotations in one fullscreen subtree.
+ const root=modal.querySelector('.bookScreen')
+ if(!modal.open)modal.showModal()
  const current=()=>document.fullscreenElement||document.webkitFullscreenElement
  const enter=root.requestFullscreen||root.webkitRequestFullscreen
  const exit=document.exitFullscreen||document.webkitExitFullscreen
@@ -52,7 +54,6 @@ function bookView(title,inkKey,docKey){
  on(expand,'click',request)
  // Use the tap's activation before any network, PDF engine or catalog wait.
  request()
- if(!modal.open)modal.showModal()
  let page=0,total=0,wanted=0,source,describe,visible=null,renderSeq=0
  let hideTimer,warmTimer,zoom=1,x=0,y=0,drag=null,pinch=null,ignore=false
  let remember=docKey?bookmarkTools(docKey,true):()=>{}

@@ -31,7 +31,7 @@ function inkTools(surface,mobile,reveal=()=>{}){
  const note=document.createElement('small');note.className='inkStatus';note.setAttribute('role','status')
  if(mobile){
   $('.bookTop strong').after(toggle)
-  modal.append(bar,note)
+  surface.parentElement.append(bar,note)
  }else{
   modal.querySelector('.row b').after(toggle)
   surface.before(bar,note)

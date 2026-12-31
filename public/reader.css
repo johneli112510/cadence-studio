@@ -48,3 +48,6 @@ dialog.bookView{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100v
 .bookBar button[hidden]{display:none}
 .bookView.quiet .bookBar{transition:none;visibility:hidden}
 @media(max-width:420px){.bookBottom{gap:2px;padding-inline:2px}.bookBottom button{min-width:34px;padding:0 4px}.bookBottom input{width:45px}}
+
+.bookScreen{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#101613;color:white}
+html.readingBook body>main,html.readingBook body>header,html.readingBook body>footer{visibility:hidden}
