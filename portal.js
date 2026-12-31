@@ -93,7 +93,7 @@ const client=String.raw`function client(mode,mail,native,academy){
   }
  }
  let users=[],filter='pending'
- const instruments=['Piano','Violin','Guitar','Singing','Flute','Drums']
+ const instruments=['Piano','Violin','Guitar','Singing','Flute','Drums','Conducting']
  const level=['Beginner','Intermediate','Advanced','Performance']
  function node(tag,text,cls){
   const el=document.createElement(tag)
@@ -165,7 +165,7 @@ const client=String.raw`function client(mode,mail,native,academy){
    if(report){
     const count=report.courses.reduce((n,c)=>n+c.done.length,0)
     const passed=report.courses.reduce((n,c)=>n+c.passed.length,0)
-    box.append(node('h3',count+' / 288 lessons · '+passed+' / 24 juries'))
+    box.append(node('h3',count+' / 336 lessons · '+passed+' / 24 juries'))
     box.append(node('small','Synced progress · Jury results are self-assessed.'))
     for(const [i,c] of report.courses.entries()){
      const d=node('details',''),label=node('summary','')
@@ -174,7 +174,7 @@ const client=String.raw`function client(mode,mail,native,academy){
      label.append(node('span',instruments[i]),meter,node('span',c.done.length+'/48'))
      label.className='course';d.append(label)
      d.append(node('small',c.done.length?c.done.sort((a,b)=>a.lesson-b.lesson).map(x=>'Lesson '+x.lesson+' · '+x.date).join('  /  '):'No completed lessons'))
-     level.forEach((name,k)=>{
+     if(i<6)level.forEach((name,k)=>{
       const best=c.best[k+1]
       d.append(node('p',name+' · '+(best===undefined?'No reading score':best+'% best reading')+(c.passed.includes(k+1)?' · Jury passed':'')))
      })

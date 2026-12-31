@@ -11,20 +11,22 @@ function load(policy){
 }
 const full=load({})
 const seen=new Set(),titles=new Set()
-for(let c=0;c<6;c++){
+for(let c=0;c<7;c++){
  assert.equal(full.courses[c].length,48)
  for(let i=0;i<48;i++){
   const id=full.lessonId(c,i)
-  if(i<6)assert.equal(id,c*6+i)
+  if(i<6&&c<6)assert.equal(id,c*6+i)
   assert.equal(full.lessonIndex(id),i)
   assert.equal(full.lessonCourse(id),c)
-  assert.ok(full.study[id][0].length)
+  if(c<6)assert.ok(full.study[id][0].length)
+  else assert.ok(id>=288&&full.courses[c][i].length===5)
   seen.add(id);titles.add(full.courses[c][i][0])
  }
 }
-assert.equal(seen.size,288)
-assert.equal(titles.size,288)
-assert.equal(full.assigned,288)
+assert.equal(seen.size,336)
+assert.equal(titles.size,336)
+assert.equal(full.assigned,336)
+assert.equal(load({courses:['6']}).assigned,48)
 const one=load({courses:['1'],books:[]})
 assert.equal(one.assigned,48)
 assert.ok(!one.available(0)&&one.available(1))
