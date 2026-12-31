@@ -215,6 +215,12 @@ if(c!==5){window.pattern=notes.split(' ');drawNotes()}
 }
 else if(!assigned)main.innerHTML='<h1>My studio</h1>'+cards+'<h2>Practice tools</h2>'+toolkit()
 else main.innerHTML=`<div class=hero>${wave()}<div class=copy><small>♪　 Your practice room</small><h1>${state.started?'Welcome back.':'Ready to practice?'}</h1><p>${state.started?names[lc]+' · '+courses[lc][last%6][0]:'Choose a course to begin.'}</p><button onclick="go('lesson/${last}')">▶　${state.started?'Resume lesson':'Start '+names[lc]+' lesson'}</button></div></div>${termLink(lc)}<div class="row heading"><h2>My courses</h2><span class=muted>${total} / ${assigned} lessons complete</span></div>${cards}<h2 class=heading>Practice tools</h2>${toolkit()}${theoryPanel(lc)}`
+if(!owner&&['','studio','progress'].includes(page)){
+ const link=document.createElement('button')
+ link.className='outline';link.textContent='My assignments';link.onclick=()=>window.openPractice()
+ link.style.margin='12px 0'
+ main.firstElementChild.after(link)
+}
 workspaceSync.paint();setupTheory();window.scrollTo(0,0)
 }
 function complete(k){logActivity(names[Math.floor(k/6)]+' · '+courses[Math.floor(k/6)][k%6][0]+(state.done[k]?' · Reopened':' · Completed'));if(state.done[k])delete state.done[k];else state.done[k]=new Date().toLocaleDateString('en-GB');save();let y=scrollY;render();scrollTo(0,y)}

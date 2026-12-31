@@ -1,3 +1,4 @@
+import {assignments,openPractice} from './assignments.js'
 import {memberLibrary} from './catalog.js'
 import {mailReady,sendMail,approvalMail} from './mail.js'
 import {workspace,learningReport} from './workspace.js'
@@ -48,7 +49,7 @@ async function api(r,env,url,who,ctx){
  const action=url.pathname.slice(9),bucket=env.BOOKS
  if(action==='me'&&r.method==='GET')return who?json({id:who.id,revision:who.revision}):error('Sign in again.',401)
  if(r.method!=='POST'||r.headers.get('Origin')!==url.origin||r.headers.get('Content-Type')!=='application/json')return error('Request denied.',403)
- if(Number(r.headers.get('content-length')||Infinity)>(who?.id==='owner'&&action==='savePermissions'?512000:4096))return error('Request too large.')
+ if(Number(r.headers.get('content-length')||Infinity)>(who?.id==='owner'&&action==='savePermissions'?512000:action==='assignments'?16000:4096))return error('Request too large.')
  const body=await r.json().catch(()=>null)
  if(!body||typeof body!=='object')return error('Invalid request.')
  const email=String(body.email||'').trim().toLowerCase()
@@ -182,6 +183,7 @@ async function api(r,env,url,who,ctx){
  }
  if(action==='logout'&&!who)return json({ok:true},200,cookie('',0))
  if(!who)return error('Sign in again.',401)
+ if(action==='assignments')return assignments(bucket,who,body,read,json,error)
  if(action!=='logout'&&who.id!=='owner')return error('Owner only.',403)
  if(action==='list'){
   const page=await bucket.list({prefix,limit:30,cursor:body.cursor||undefined})
@@ -270,7 +272,7 @@ export async function access(r,env,serve,ctx){
   for(const [k,v] of Object.entries(headers))h.set(k,v)
   if(res.headers.get('Content-Type')?.includes('text/html')){
    h.delete('Content-Length');h.delete('ETag');h.delete('Content-Encoding')
-   return new Response((await res.text()).replace('/*MEMBER_LIBRARY*/',()=>memberLibrary(who.policy,who.revision)).replace('<html lang=en>','<html lang=en data-user="'+who.id+'">'),{headers:h,status:res.status})
+   return new Response((await res.text()).replace('/*MEMBER_LIBRARY*/',()=>memberLibrary(who.policy,who.revision)+'window.openPractice='+openPractice+';').replace('<html lang=en>','<html lang=en data-user="'+who.id+'">'),{headers:h,status:res.status})
   }
   return new Response(res.body,{headers:h,status:res.status})
  }catch{return error('Account service unavailable. Please retry.',503)}
