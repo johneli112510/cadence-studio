@@ -1,0 +1,23 @@
+#grand{width:min(98vw,1100px);max-width:none;max-height:98dvh;background:#f8f6ef;color:#173e34;border:0;border-radius:20px;padding:clamp(9px,2vw,22px);margin:auto;overflow:auto;overscroll-behavior:contain}
+#grand::backdrop{background:#102820bc}
+#grand strong{font:600 clamp(21px,3vw,30px) Georgia,serif}
+#grand .gpRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+#grand .gpRow button,#grand select{font:600 14px system-ui;color:#184639;padding:10px;background:#ebece4;border:1px solid #d4d8ce;min-height:42px;border-radius:12px;white-space:nowrap;min-width:0}
+#grand .gpRow button{flex-shrink:0}
+#grand select{flex:1;background:#fff}
+#grand button[aria-pressed=true],#grand .gpRow:nth-of-type(2) button:last-child{background:#155341;color:white}
+#grand .gpStatus{text-align:center;font:600 14px/1.5 system-ui;margin:9px 0;min-height:21px}
+#grand label{display:flex;gap:8px;align-items:center;font-size:14px}
+#grand input{accent-color:#164938;width:min(30vw,160px);padding:0}
+#grand .gpKeys{position:relative;isolation:isolate;height:clamp(145px,37dvh,330px);background:#152721;border:6px solid #172923;border-top:5px solid #924635;box-shadow:0 -5px #182922,0 4px 7px #18362926;border-radius:7px;margin:13px 0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#grand .gpKey{position:absolute;top:0;margin:0;display:flex;align-items:flex-end;justify-content:center;min-width:0;min-height:0;touch-action:none;padding:0 0 14px;border:1px solid #aaa99f;border-radius:0 0 5px 5px;transform:none;font:600 clamp(9px,2.4vw,14px) system-ui;color:#526259}
+#grand .ivory{height:100%;background:linear-gradient(#d7d6cf,#fff 12%,#fffcf3);box-shadow:inset 0 -6px #dedbd0}
+#grand .accidental{z-index:1;height:62%;background:linear-gradient(90deg,#101514,#343b38 55%,#0f1514);border:1px solid #101614;box-shadow:inset 0 -7px #0b100e,1px 4px 3px #0005}
+#grand .gpKey.target{background:#ffd78f;box-shadow:inset 0 -6px #c48933;color:#492e0a}
+#grand .gpKey.pressed{background:#79ceac;box-shadow:inset 0 -2px #25785b;color:#102e24}
+#grand .accidental.target,#grand .accidental.pressed{border:2px solid #192820}
+@media(max-width:430px){#grand .gpRow button,#grand select{font-size:13px;padding:7px}#grand .gpKeys{border-inline-width:3px}}
+@media(max-height:480px){#grand{padding:6px 12px}#grand .gpRow{margin:2px 0}#grand .gpRow button,#grand select{padding:6px;min-height:32px}#grand .gpStatus{margin:4px 0}#grand .gpKeys{height:41dvh;margin:8px 0}#grand small{display:none}}
+#grand small{font:14px/1.5 system-ui;letter-spacing:normal;text-transform:none}
+#grand .gpRow:last-child select{flex:0 1 105px}
+@media(max-width:430px){#grand input{width:17vw}#grand label{font-size:12px;gap:3px}#grand .gpRow:last-child select{font-size:12px;padding:4px}}
