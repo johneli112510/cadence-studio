@@ -1,17 +1,3 @@
-const picks=[
- ['Petzold · Minuet in G, BWV Anh. 114','Beethoven · Für Elise','Chopin · Nocturne Op. 9 No. 2','Beethoven · Sonata Op. 27 No. 2, III'],
- ['Traditional · Twinkle, Twinkle, Little Star','Wohlfahrt · Op. 45 No. 1','Vivaldi · Concerto in A minor RV 356','Bach · Partita No. 2, Allemande'],
- ['Beethoven · Ode to Joy, easy arrangement','Tárrega · Lágrima','Carcassi · Op. 60 studies','Tárrega · Recuerdos de la Alhambra'],
- ['Traditional · Shenandoah, comfortable key','Giordani · Caro mio ben','Schubert · An die Musik','Mozart · Das Veilchen'],
- ['Traditional · Lightly Row','Traditional · Greensleeves','Fauré · Sicilienne, flute arrangement','Mozart · Concerto in G, K. 313'],
- ['Quarter-note pad study','Eight-bar rock groove','Jazz ride and snare independence study','Contrasting groove and solo étude']
-]
-const voicePicks=[null,
- ['Traditional · The Water Is Wide','Schubert · Heidenröslein','Handel · Comfort ye','Mozart · Dies Bildnis ist bezaubernd schön'],
- ['Traditional · Shenandoah','Schubert · Der Lindenbaum, low key','Mozart · O Isis und Osiris','Handel · The trumpet shall sound']]
-const parts=['Any voice','Tenor','Bass','Tenor & Bass','Other']
-const styles=['Classical','Contemporary','Filipino','Liturgical','Choral','Other']
-const periods=['Unspecified','Renaissance','Baroque','Classical','Romantic','20th century','21st century','Traditional']
 const stages=['New','Learning','Refining','Performance Ready','Mastered']
 let scores=[],scoreEpoch=0,take=null,clipURLs=[]
 function scorePath(priv){return priv?'/api/private-scores':'/api/scores'}
@@ -24,32 +10,20 @@ function leaveScores(){
  scoreEpoch++;finishTake();clipURLs.forEach(u=>URL.revokeObjectURL(u));clipURLs=[]
 }
 function clearScores(){leaveScores();scores=[]}
-function selectScore(id,label,values,selected=-1,all=true){
- return `<label>${label}<select id="${id}" ${all?'onchange="drawScores()"':''}>${all?'<option value="-1">All</option>':''}${values.map((v,i)=>`<option value="${i}" ${i===selected?'selected':''}>${v}</option>`).join('')}</select></label>`
-}
 function scorePage(v){
- const term=v!==undefined&&/^\d+$/.test(v)&&+v<24?+v:-1
- const c=term>=0?term>>2:/^c[0-5]$/.test(v)?+v[1]:-1,l=term>=0?term%4:-1
  return `<div class="lesson scores"><small>Cadence · Score studio</small><h1>Repertoire library</h1>
  <section class=panel><input type=search id=sq placeholder="Search by title or composer" aria-label="Search by title or composer" oninput="drawScores()">
- <details style="margin-top:14px"><summary>Recommended pieces</summary>${recommendations(c,l)}</details></section>
+ </section>
  <section class=panel ${owner?"":"hidden"}>${libraryKey?`<button onclick="lockBooks()">End owner session</button>
  <details open><summary>Upload scores</summary><form id=scoreUpload onsubmit="uploadScore(event)">
  <label>PDFs · 90 MiB each<input multiple onchange="prepareBatch(this)" required type=file id=scoreFile accept="application/pdf,.pdf"></label>
- <p class=muted>Use Composer – Title.pdf for automatic suggestions. Shared settings apply to all pending scores.</p> <div class=filters>${selectScore('uc','Instrument',names,Math.max(c,0),false)}${selectScore('ul','Level',levels,Math.max(l,0),false)}${selectScore('up','Period',periods,0,false)}${selectScore('ug','Style',styles,0,false)}${selectScore('uv','Voice part',parts,0,false)}</div>
+ <p class=muted>Name each file Composer – Title.pdf to fill in both fields automatically.</p>
  <label><input type=checkbox id=publishScore> Share with approved members to read and download. I have permission to share this PDF.</label>
  <p>Private unless checked. Keep this page open until finished.</p><div id=batch></div><button class=primary id=sendBatch>Upload scores</button></form></details>`:
  `<details><summary>Upload or view private scores</summary><form onsubmit="unlockBooks(event)"><label>Owner upload key<input type=password required id=libraryKey autocomplete=off></label><button class=primary>Unlock</button></form></details>`}
  <div id=cloudMessage role=status></div></section>
  <button id=stopRecording hidden class=primary style="position:fixed;bottom:16px;left:16px;z-index:5" onclick="finishTake()">Stop recording</button><h2>My scores</h2><p>Practice notes and assignments sync to your account. Recordings stay on this device.</p>
  <div role=status id=scoreInfo></div><div id=scoreList></div></div>`
-}
-function recommendations(c,l){
- return [...names,parts[1],parts[2]].map((name,i)=>{
-  const voice=i>=6?i-5:0,j=voice?3:i
-  if(!available(j)||c>=0&&c!==j)return ''
-  return `<details><summary>${name}</summary>${(voice?voicePicks[voice]:picks[j]).map((x,k)=>l>=0&&k!==l?'':`<p><b>${levels[k]}</b> · ${x}<br><button class=outline onclick="assignPiece(${4*j+k},-1,${voice})">Assign to semester →</button></p>`).join('')}</details>`
- }).join('')
 }
 async function loadScores(){
  const epoch=scoreEpoch
@@ -85,10 +59,11 @@ function drawScores(){
   if(!String(b.title+' '+b.composer).toLowerCase().includes(q))return
   count++
   if($('#piece'+i)){$('#piece'+i).hidden=false;return}
-  list.insertAdjacentHTML('beforeend',`<section class=panel id=piece${i}><small>${b.private?'Owner only':'Members'} · ${names[b.course]} · ${levels[b.level]}</small><h2>${safeName(b.title)}</h2>
-  <p>${safeName(b.composer)} · ${periods[b.period]||''} · ${styles[b.style]||''} ${b.course===3?parts[b.part]||'':''}</p>
-  ${recordFor(4*b.course+b.level).scoreId===b.id?'<p>✓ Assigned to semester</p>':''}
-  <button class=primary onclick="openScore(${i})">Read score</button>${readingPosition(b,true)>1&&r.page?`<button onclick="openPDF(scores[${i}].id,0,scores[${i}])">Resume p. ${readingPosition(b,true)}</button>`:''}${available(b.course)?`<button onclick="assignPiece(${4*b.course+b.level},${i})">Assign to semester</button>`:''}
+  list.insertAdjacentHTML('beforeend',`<section class=panel id=piece${i}><small>${b.private?'Owner only':'Members'}</small><h2>${safeName(b.title)}</h2>
+  ${b.composer?'<p>'+safeName(b.composer)+'</p>':''}
+  ${seq(24).filter(n=>recordFor(n).scoreId===b.id).map(n=>`<p>✓ ${names[n>>2]} · Semester ${n%4+1}</p>`).join('')}
+  <button class=primary onclick="openScore(${i})">Read score</button>${readingPosition(b,true)>1&&r.page?`<button onclick="openPDF(scores[${i}].id,0,scores[${i}])">Resume p. ${readingPosition(b,true)}</button>`:''}
+  <details><summary>Assign to semester</summary>${names.map((name,c)=>available(c)?`<p><b>${name}</b></p>${levels.map((label,l)=>`<button onclick="assignPiece(${4*c+l},${i})">${l+1} · ${label}</button>`).join('')}`:'').join('')}</details>
   <div class=filters><label>Start page<input data-field=page type=number min=1 max="${Number(b.pages)}"></label><label>End page<input data-field=end type=number min=1 max="${Number(b.pages)}"></label><label>Measures<input data-field=bars placeholder="12–24"></label><label>Target BPM<input data-field=bpm type=number min=40 max=200></label></div>
   <button onclick="setPracticeTempo(Math.min(200,Math.max(40,+practice(${i}).bpm||60)))">Start metronome</button>
   <label>Status<select onchange="editScore(${i},'stage',+this.value);drawScores()">${stages.map((x,j)=>`<option value="${j}" ${r.stage===j?'selected':''}>${x}</option>`).join('')}</select></label>
@@ -102,16 +77,16 @@ function drawScores(){
   }
   loadClip(i)
  })
- if(!$('#emptyScores'))list.insertAdjacentHTML('beforeend','<p id=emptyScores>No matching uploads. Choose a recommendation above or upload your own PDF.</p>')
+ if(!$('#emptyScores'))list.insertAdjacentHTML('beforeend','<p id=emptyScores>No matching scores.</p>')
  $('#emptyScores').hidden=!!count
 }
 function openScore(i){
  const b=scores[i];openPDF(b.id,Math.min(b.pages,Math.max(1,Math.floor(+practice(i).page)||readingPosition(b,true))),b)
 }
-function assignPiece(n,i,v=0){
- const title=i<0?(voicePicks[v]||picks[n>>2])[n%4]:scores[i].title
+function assignPiece(n,i){
+ const title=scores[i].title
  if(recordFor(n).work&&recordFor(n).work!==title&&!confirm('Replace your semester selection?'))return
- storeTerm(n,{work:title,scoreId:i<0?null:scores[i].id});go('academy/'+n)
+ storeTerm(n,{work:title,scoreId:scores[i].id});go('academy/'+n)
 }
 function clipStore(id,blob){
  return new Promise((resolve,reject)=>{

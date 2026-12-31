@@ -31,10 +31,10 @@ async function pagesOf(file){
  try{return (await task.promise).numPages}finally{await task.destroy()}
 }
 const metaFields=['course','level','period','style','part']
-function metadata(prefix,title,composer){
+function metadata(previous,title,composer){
  const m={title:title.trim(),composer:composer.trim()}
  if(!m.title)throw Error('Enter a title.')
- metaFields.forEach((field,i)=>m[field]=+$('#'+prefix+'clpgv'[i]).value)
+ if(previous)for(const field of metaFields)if(previous[field]!=null)m[field]=previous[field]
  return m
 }
 function transfer(id,priv,meta,file,old,progress){
@@ -73,7 +73,7 @@ async function uploadScore(e){
   const [title,composer]=row.el.querySelectorAll('input'),status=row.el.querySelector('span'),progress=row.el.querySelector('progress')
   try{
    status.textContent='Checking…';progress.value=0
-   const meta=metadata('u',title.value,composer.value)
+   const meta=metadata(null,title.value,composer.value)
    meta.pages=await pagesOf(row.file)
    if(epoch!==scoreEpoch)return
    status.textContent='Uploading…'
@@ -98,11 +98,10 @@ function manager(i,b){
  return `<details style="margin:16px 0" ontoggle="if(this.open)fillEditor(this,${i})"><summary>Manage score</summary><div></div></details>`
 }
 function fillEditor(el,i){
- const box=el.querySelector('div'),b=scores[i],prefix='edit'+i
+ const box=el.querySelector('div'),b=scores[i]
  if(box.children.length)return
  box.innerHTML=`<form onsubmit="event.preventDefault();manageScore(this,${i})">
  <label>Title<input required name=workTitle maxlength=100></label><label>Composer<input name=composer maxlength=80></label>
- <div class=filters>${[names,levels,periods,styles,parts].map((v,k)=>selectScore(prefix+'clpgv'[k],['Instrument','Level','Period','Style','Voice part'][k],v,b[metaFields[k]],false)).join('')}</div>
  <label>Replace PDF (optional)<input type=file name=replacement accept=".pdf,application/pdf"></label>
  <label><input type=checkbox name=publish ${b.private?'':'checked'}> Members · I have permission to share</label>
  <button class=primary>Save changes</button> <button type=button onclick="manageScore(this.form,${i},true)">Delete score</button><p role=status></p></form>`
@@ -118,7 +117,7 @@ async function manageScore(f,i,remove=false){
  if(!remove&&!priv&&(b.private||file)&&!confirm('Publish this PDF for approved members to download?'))return
  busy=true;status.textContent='Saving…'
  try{
-  const meta=remove?null:metadata('edit'+i,f.elements.workTitle.value,f.elements.composer.value)
+  const meta=remove?null:metadata(b,f.elements.workTitle.value,f.elements.composer.value)
   if(meta)meta.pages=file?await pagesOf(file):b.pages
   if(epoch!==scoreEpoch)return
   await transfer(b.id,priv,meta,file,b)

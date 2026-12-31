@@ -61,7 +61,7 @@ export async function onRequest({request:r,env,policy={}}) {
     if(name.length>1750||!name)return fail('Shorten the title or composer.',400)
     let data
     try{data=JSON.parse(decodeURIComponent(name))}catch{return fail('Invalid score.',400)}
-    if(!data||typeof data.title!=='string'||!data.title.trim()||!Number.isInteger(data.course)||data.course<0||data.course>5||!Number.isInteger(data.level)||data.level<0||data.level>3)return fail('Invalid score details.',400)
+    if(!data||typeof data.title!=='string'||!data.title.trim()||((data.course!==undefined||data.level!==undefined)&&(!Number.isInteger(data.course)||data.course<0||data.course>5||!Number.isInteger(data.level)||data.level<0||data.level>3)))return fail('Invalid score details.',400)
     if(!privateScore&&r.headers.get('X-Publish')!=='yes')return fail('Confirm publishing rights.',400)
    }
    const previous=r.headers.get('If-Match')
