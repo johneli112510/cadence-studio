@@ -8,7 +8,7 @@ const theoryLinks=[
 ]
 const theoryGroups=[[0,1,2,4],[13,4,16,3],[5,6,14,2],[10,11,15,3],[13,7,14,16],[8,9,12]]
 function theoryPanel(c){
- return `<details class="panel theory"><summary>Music theory · muted.io</summary>
+ return `${theoryEntry()}<details class="panel theory"><summary>Music theory · muted.io</summary>
  <h3>Practice with muted.io</h3>
  <label>Show tools for <select id=theoryCourse onchange="relatedTheory(+this.value)">${names.map((x,i)=>`<option value="${i}" ${c===i?'selected':''}>${x}</option>`).join('')}<option value="6">All instruments</option></select></label>
  <p class=muted>Opens in a new tab. Return here to continue your lesson.</p>
@@ -33,8 +33,8 @@ function endTheory(){
  if($('#keyPlay'))$('#keyPlay').textContent='Play scale'
  document.querySelectorAll('#keyGrid .playing').forEach(el=>el.classList.remove('playing'))
 }
-function keyData(root,minor){
- const name=(minor?'C C# D Eb E F F# G G# A Bb B':'C Db D Eb E F F# G Ab A Bb B').split(' ')[root]
+function keyData(root,minor,spelling){
+ const name=spelling||(minor?'C C# D Eb E F F# G G# A Bb B':'C Db D Eb E F F# G Ab A Bb B').split(' ')[root]
  const steps=minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]
  const letters='CDEFGAB'
  return Array.from({length:12},(_,i)=>{

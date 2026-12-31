@@ -1,0 +1,24 @@
+#harmonyStudio{width:min(97vw,680px);max-width:none;max-height:96dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,3vw,24px);background:#faf9f4;border:none;border-radius:20px;color:#173e34;font:16px/1.48 system-ui}
+#harmonyStudio::backdrop{background:#0b241ec2}
+#harmonyStudio .hRow{display:flex;justify-content:space-between;align-items:center;gap:7px}
+#harmonyStudio>.hRow{position:sticky;top:-1px;background:#faf9f4;z-index:2;padding:4px 0;border-bottom:1px solid #deded4;margin-bottom:10px}
+#harmonyStudio strong,#harmonyStudio h2{font:600 25px Georgia,serif;margin:8px 0}
+#harmonyStudio small{display:block;letter-spacing:0;text-transform:none;font:14px system-ui;color:#586e64;margin:8px 0}
+#harmonyStudio button,#harmonyStudio select{padding:10px 12px;border:1px solid #d6ded4;color:#174837;background:#ebefe7;min-height:43px;min-width:0;font:600 14px system-ui;border-radius:12px;margin:3px 3px 3px 0}
+#harmonyStudio select{background:white;flex:1}
+#harmonyStudio summary{cursor:pointer;padding:14px 0;font-weight:650}
+#harmonyStudio details{margin:8px 0;border-top:1px solid #dadfd6}
+#harmonyStudio details button,#harmonyStudio .choices button{display:block;width:100%;text-align:left;background:white;margin:5px 0}
+#harmonyStudio .task{border-left:4px solid #d2a157;padding-left:12px}
+#harmonyStudio .fifths{position:relative;width:min(100%,345px);aspect-ratio:1;margin:10px auto}
+#harmonyStudio .fifths div{position:absolute;inset:17%;border-radius:50%;border:1px solid #bfcfc5;display:grid;place-content:center;text-align:center;white-space:pre-line;background:#f0f2e9;font-weight:600}
+#harmonyStudio .fifths button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;margin:0;padding:0;width:17%;height:17%;font-size:15px}
+#harmonyStudio span{display:block;font-size:12px;font-weight:400}
+#harmonyStudio .hNotes,#harmonyStudio .hChords{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:7px 0}
+#harmonyStudio .hChords{grid-template-columns:repeat(7,1fr)}
+#harmonyStudio :is(.hChords,.hNotes) button{padding:7px 0;margin:0}
+#harmonyStudio button[aria-pressed=true]{background:#184d40;color:white}
+#harmonyStudio button.sounding{background:#ffda93;color:#3e3419}
+#harmonyStudio .sequence{margin:10px 0 16px;padding:12px;background:white;border-radius:14px}
+#harmonyStudio .sequence:empty{display:none}
+@media(max-width:480px){#harmonyStudio .hNotes{grid-template-columns:repeat(4,1fr)}#harmonyStudio button,#harmonyStudio select{padding:9px 6px;font-size:13px}}
