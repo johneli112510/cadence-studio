@@ -59,6 +59,10 @@ async function api(r,env,url,who,ctx){
  const proofOK=typeof proof==='string'&&/^[a-f0-9]{64}$/.test(proof)
  const emailKey='access-email/v1/'+await hash(email)
  const ready=mailReady(env)
+ // A manual reset replaces the password. Bind emailed recovery to that reset
+ // generation so either successful reset invalidates the other code.
+ const credential=(user,purpose)=>user?.password?.salt||
+  (purpose==='recover'&&user?.verifiedAt&&user.resetUntil&&user.secret?'reset-'+user.secret:null)
  const challengeKey=purpose=>'challenges/v1/'+purpose+'/'+emailKey.split('/').pop()
  const challengeError=()=>error('Code invalid or expired. Request another code.',400)
  async function consume(purpose,binding){
@@ -77,17 +81,20 @@ async function api(r,env,url,who,ctx){
   if(!await throttle(r,bucket,'sendCode',12))return error('Too many messages requested. Try later.',429)
   const deliver=async()=>{
    const key=challengeKey(purpose),obj=await bucket.get(key)
-   if(obj&&(await obj.json()).sent>Date.now()-60000)return
    const index=await bucket.get(emailKey)
    let binding='new'
    if(index){
     if(purpose==='register')return
     const id=(await index.json()).id
     const user=(await read(bucket,id))?.user
-    if(!user?.password||user.status==='disabled'||user.email!==email)return
+    if(!credential(user,purpose)||user.status==='disabled'||user.email!==email)return
     if(purpose==='recover'&&!user.verifiedAt)return
-    binding=id+':'+user.password.salt
+    binding=id+':'+credential(user,purpose)
    }else if(purpose!=='register')return
+   if(obj){
+    const previous=await obj.json()
+    if(previous.binding===binding&&previous.sent>Date.now()-60000)return
+   }
    const bytes=crypto.getRandomValues(new Uint8Array(8))
    const code=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')
    const row={binding,digest:await hash(code),sent:Date.now(),until:Date.now()+900000}
@@ -109,10 +116,10 @@ async function api(r,env,url,who,ctx){
   if(!index)return challengeError()
   const {id}=await index.json()
   const record=await read(bucket,id),user=record?.user
-  if(!user?.password||user.email!==email||user.status==='disabled')return challengeError()
+  if(!credential(user,action)||user.email!==email||user.status==='disabled')return challengeError()
   if(action==='verify'&&!equal(await hash(user.password.salt+':'+proof),user.password.check))return error('Check your password.',401)
   if(action==='recover'&&!user.verifiedAt)return challengeError()
-  if(!await consume(action,id+':'+user.password.salt))return challengeError()
+  if(!await consume(action,id+':'+credential(user,action)))return challengeError()
   if(action==='recover'){
    user.password=await passwordRecord(proof);user.sessions=[];delete user.secret;delete user.resetUntil
    audit(user,'Password changed by email recovery')
@@ -128,7 +135,7 @@ async function api(r,env,url,who,ctx){
   const convert=action==='convert'
   let id=random(),user,tag
   if(convert){
-   const [target,key]=String(body.code||'').trim().split('.')
+   const [target,key]=String(body.code||'').replace(/\s/g,'').split('.')
    const prior=valid(target)&&target!=='owner'?await read(bucket,target):null
    if(!prior||prior.user.email!==email||!prior.user.secret||!equal(await hash(key),prior.user.secret)||
      (prior.user.resetUntil&&prior.user.resetUntil<Date.now()))return error('Check the email and code, or ask the owner for a new reset code.',401)
@@ -145,7 +152,7 @@ async function api(r,env,url,who,ctx){
    return error('Email already registered. Sign in or contact the owner.',409)
   user.password=await passwordRecord(proof)
   if(!await write(bucket,id,user,tag))return error('Account changed. Contact the owner.',409)
-  return json({reference:id.slice(0,8),status:user.status})
+  return json({reference:id.slice(0,8),status:user.status,verified:!!user.verifiedAt})
  }
  if(action==='login'||action==='owner'||action==='setup'){
   if(!await throttle(r,bucket,action,25))return error('Too many attempts. Try again in 10 minutes.',429)

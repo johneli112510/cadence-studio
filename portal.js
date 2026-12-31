@@ -39,12 +39,18 @@ const client=String.raw`function client(mode,mail,native,academy){
    (register?'<label>Full name<input name=fullname autocomplete=name maxlength=80 required></label>':'')+
    '<label>Email<input type=email name=email autocomplete=username maxlength=180 required></label>'+
    (emailStep?'<button type=button class=alt id=send>Send email code</button><small id=delivery role=status>Codes expire in 15 minutes.</small><label>Email code<input name=mailCode autocomplete=one-time-code required maxlength=24></label>':'')+
-   (reset?'<label>'+(owner?'Existing book upload key':'Previous sign-in code or reset code')+'<input name=code type=password autocomplete=off required></label>':'')+
+   (reset?'<label>'+(owner?'Existing book upload key':'Admin reset code or previous sign-in code')+'<input name=code type=password autocomplete=off required></label>':'')+
    '<label>'+(newPassword?'New password':'Password')+'<input name=password type=password autocomplete='+(newPassword?'new-password':'current-password')+' maxlength=256 required></label>'+
    (newPassword?'<small>Use at least '+minimum+' characters. A memorable phrase works well.</small><label>Confirm password<input name=confirm type=password autocomplete=new-password maxlength=256 required></label>':'')+
    '<button type=submit>'+(verify?'Verify email':register?'Request approval':reset||recover?'Save password':'Sign in')+'</button></form></section>'+
    (owner?'<a href="/">Student sign-in</a>':'<a href="/admin">Owner sign-in</a>')
   const form=app.querySelector('form')
+  if(!owner&&changing&&!register){
+   const info=document.createElement('p')
+   info.textContent=verify?'Use your current password and the code sent to your email. If an admin reset your password, use the admin reset code first.':recover?'For verified emails only. If your admin gave you a code, use the admin reset option instead.':'Paste the full code your admin gave you, including the dot. Only the latest reset code works, for 30 minutes.'
+   form.before(info)
+   if(recover)form.before(button('Use admin reset code',()=>login('convert'),true))
+  }
   if(emailStep){
    const send=form.querySelector('#send'),delivery=form.querySelector('#delivery')
    send.onclick=async()=>{
@@ -62,14 +68,11 @@ const client=String.raw`function client(mode,mail,native,academy){
   if(changing)form.append(button('Back to sign-in',()=>login(),true))
   else{
    if(!owner)form.append(button('Register',()=>login('register'),true))
-   const extra=button(owner?'Set up or recover owner access':'Use an old code or reset password',()=>login(owner?'setup':'convert'),true)
+   const extra=button(owner?'Set up or recover owner access':'Use admin reset code',()=>login(owner?'setup':'convert'),true)
    extra.style.cssText='background:none;padding:5px 0;font-size:14px;text-decoration:underline;display:block;margin-top:16px'
    if(mail&&!owner){
     form.append(button('Forgot password?',()=>login('recover'),true))
-    const more=document.createElement('details')
-    more.innerHTML='<summary>Account help</summary>'
-    more.append(button('Verify existing email',()=>login('verify'),true),extra)
-    form.append(more)
+    form.append(extra,button('Verify existing email',()=>login('verify'),true))
    }else form.append(extra)
   }
   form.onsubmit=async e=>{
@@ -82,7 +85,9 @@ const client=String.raw`function client(mode,mail,native,academy){
     const proof=await passwordProof(email,password)
     const result=await post(owner&&!changing?'owner':step,{email,proof,name:fields.fullname?.value,mailCode:fields.mailCode?.value,code:fields.code?.value})
     if(!changing||owner){location.replace(owner?'/admin':'/');return}
-    login();app.querySelector('[name=email]').value=email
+    const needsVerification=step==='convert'&&mail&&!result.verified
+    login(needsVerification?'verify':'login');app.querySelector('[name=email]').value=email
+    if(needsVerification){msg.textContent='Password saved. Verify your inbox using your new password and an email code.';return}
     msg.textContent=verify?'Email verified. Sign in to continue.':register?'Request received. Confirm reference '+result.reference+' with the owner. Sign in after approval.':'Password saved. Sign in with your email and password.'
    }catch(err){msg.textContent=err.message}finally{btn.disabled=false}
   }
@@ -240,11 +245,24 @@ const client=String.raw`function client(mode,mail,native,academy){
    if(user.status!=='disabled')card.append(button('Reset password',async()=>{
     if(!confirm('Verify the student first. Resetting will sign them out and disable their old password. Continue?'))return
     const result=await post('reset',{id:user.id})
-    const label=document.createElement('label')
-    label.textContent='Send privately to the verified student. Valid once for 30 minutes.'
+    card.querySelector('.resetBox')?.remove()
+    const panel=node('div','','resetBox')
+    const label=node('label','One-time code · 30 minutes')
     const field=document.createElement('textarea')
-    field.readOnly=true;field.value=result.code;label.append(field);card.append(label);field.select()
+    field.readOnly=true;field.value=result.code;field.style.cssText='display:block;width:100%;min-height:85px;font-size:16px;overflow-wrap:anywhere'
+    label.append(field)
+    const copy=button('Copy code',async()=>{
+     try{await navigator.clipboard.writeText(field.value);copy.textContent='Copied'}
+     catch{field.focus();field.select();copy.textContent='Select and copy the code above'}
+    },true)
+    panel.append(label,copy,node('p','Share privately after confirming identity. Student sign-in → Use admin reset code → enter the registered email, full code and new password. No automatic email is sent.'))
+    card.append(panel);panel.scrollIntoView({block:'nearest'})
    },true))
+   if(mail&&!user.verifiedAt&&user.status!=='disabled'){
+    const help=node('details','')
+    help.append(node('summary','How to verify this email'),node('p','Ask the student to open Student sign-in → Verify existing email, request a code and enter it with their current password. If they forgot the password, use an admin reset code first. Refresh this list after verification.'))
+    card.append(help)
+   }
    card.append(box,editor);list.append(card)
   }
  }
