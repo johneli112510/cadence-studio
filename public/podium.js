@@ -14,23 +14,24 @@ const podium=(()=>{
   if(start)start.textContent='Start'
  }
  document.addEventListener('visibilitychange',halt)
- function lesson(id){
-  const [title,pages,meter,task,check]=courses[6][id-288]
-  main.innerHTML=`<div class=lesson><button class=back onclick="go('course/6')">← Conducting</button><br>
-  <small>Semester ${1+Math.floor((id-288)/12)} · Lesson ${id-287} of 48</small><h1>${title}</h1>
-  <p>${task}</p>
-  ${[9,10].filter(bookAllowed).map(slot=>`<button class=ref data-read="${slot}" id="${slot===9?'guideLink':'techniqueLink'}"><div>${titles[slot]}<br><small>Open PDF · ${slot===9?pages:techniquePages[id-288]}</small></div>›</button>`).join('')}
-  <p class=muted id=guideMessage role=status></p><div class=panel><div class=row><h2>Beat trainer</h2><select aria-label="Beat pattern" id=pattern>${Object.entries(patterns).map(([k,[name]])=>'<option value="'+k+'">'+name+'</option>').join('')}</select></div>
+ function trainer(){return `<div class=panel><div class=row><h2>Beat trainer</h2><select aria-label="Beat pattern" id=pattern>${Object.entries(patterns).map(([k,[name]])=>'<option value="'+k+'">'+name+'</option>').join('')}</select></div>
   <svg viewBox="0 0 300 190" style="display:block;width:100%;max-width:420px;margin:auto;background:#123f35;border-radius:16px" role="img" aria-label="Numbered beat path from the conductor’s perspective" id=trace></svg>
   <p id=beatText></p>
   <label>Tempo · <output id=beatSpeed>72</output> BPM <input type=range min=40 max=192 value=72 id=beatTempo></label>
   <div><button class=primary id=beatStart>Start</button> <label><input type=checkbox id=beatSound checked> Click</label></div>
-  <p class=muted>Right hand, from your viewpoint. Follow the numbers in order. The gold marker reaches each point on the beat. BPM counts the numbered gestures.</p></div>
+  <p class=muted>Right hand, from your viewpoint. Follow the numbers in order. The gold marker reaches each point on the beat. BPM counts the numbered gestures.</p></div>`}
+ function lesson(id){
+  const [title,pages,meter,task,check]=courses[6][id-288]
+  main.innerHTML=`<div class=lesson><button class=back onclick="go('course/6')">← Conducting</button><br>
+  <small>Semester ${1+Math.floor((id-288)/12)} · Lesson ${id-287} of 48</small><h1>${title}</h1>
+  <p>${task}</p>${mainStudio.button(6,id)}
+  ${[9,10].filter(bookAllowed).map(slot=>`<button class=ref data-read="${slot}" id="${slot===9?'guideLink':'techniqueLink'}"><div>${titles[slot]}<br><small>Open PDF · ${slot===9?pages:techniquePages[id-288]}</small></div>›</button>`).join('')}
+  <p class=muted id=guideMessage role=status></p>${trainer()}
   <div class=panel><h2>Check your work</h2><p>${check}</p><label>Rehearsal notes<textarea maxlength=2000 id=podNotes style="width:100%"></textarea></label>
   <button class=primary onclick="complete(${id})">${state.done[id]?'✓ Completed · Reopen':'Mark complete'}</button>
   ${id>288?`<button onclick="go('lesson/${id-1}')">Previous</button>`:''}
   ${id<335?`<button onclick="go('lesson/${id+1}')">Next lesson →</button>`:`<button onclick="go('progress')">View progress</button>`}</div></div>`
-  const notes=$('#podNotes'),pattern=$('#pattern'),tempo=$('#beatTempo'),start=$('#beatStart'),trace=$('#trace'),text=$('#beatText'),sound=$('#beatSound')
+  const notes=$('#podNotes')
   for(const link of main.querySelectorAll('[data-read]'))link.onclick=async()=>{
    halt()
    const slot=link.dataset.read,key=study[id][0].find(k=>k.startsWith(slot+'-'))
@@ -40,6 +41,10 @@ const podium=(()=>{
   }
   notes.value=state.notes[id]||''
   notes.oninput=()=>{state.notes[id]=notes.value;save()}
+  mount(meter)
+ }
+ function mount(meter='4'){
+  const pattern=$('#pattern'),tempo=$('#beatTempo'),start=$('#beatStart'),trace=$('#trace'),text=$('#beatText'),sound=$('#beatSound')
   pattern.value=meter
   let points,accent,marker
   function reset(){
@@ -72,5 +77,5 @@ const podium=(()=>{
   start.onclick=()=>start.textContent==='Start'?play():reset()
   reset()
  }
- return {lesson,halt}
+ return {lesson,halt,trainer,mount}
 })()

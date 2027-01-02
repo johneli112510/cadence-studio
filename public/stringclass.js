@@ -1,14 +1,14 @@
 function practiceCourse(c,id){
  const instrument=courseNames[c],slot=c+4,subtitle=['Alto clef','Bass clef','High G tuning','E-flat transposition','Soprano in C'][c-7]
  if(id===undefined){
-  main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${instrument}</h1><p>${count(c)} of 48 lessons complete · ${subtitle}</p>${listing(c)}${scoreLink()}</div>`
+  main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${instrument}</h1><p>${count(c)} of 48 lessons complete · ${subtitle}</p>${mainStudio.button(c)}${listing(c)}${scoreLink()}</div>`
   return
  }
  state.last=id;state.started=true;save()
  const i=lessonIndex(id),[title,page,task,check]=courses[c][i]
  main.innerHTML=`<div class=lesson><button class=back onclick="go('course/${c}')">← ${instrument} lessons</button><br>
  <small>${instrument} · Semester ${1+Math.floor(i/12)} · Lesson ${i+1} of 48</small><h1>${title}</h1>
- <p>${task}</p>
+ <p>${task}</p>${mainStudio.button(c,id)}
  ${bookAllowed(slot)?`<button id=stringBook class=ref><div>${titles[slot]}<br><small>Open PDF · Page ${page}</small></div>›</button><p role=status id=stringStatus></p>`:''}
  <div class=panel>${instrumentTools(c)}
  <p id=playedPitch aria-live=polite>Reference pitch · A4 = 440 Hz</p><button onclick="tool(0)">Metronome</button></div>
@@ -79,7 +79,7 @@ function windPitch(c,m,b){
  $('#playedPitch').textContent='Written '+b.textContent+' · Sounds '+label
  const holes=recorderHoles[m]
  const box=$('#fingering')
- if(c===10)box.textContent='Check the key diagram on PDF pages 47–48.'
- else if(!holes)box.textContent='Check the accidental on the fingering chart, PDF page 33.'
+ if(c===10||!holes)box.innerHTML=mainStudio.diagram(c,m)
+
  else box.innerHTML='<div style="display:flex;justify-content:space-between;text-align:center">'+[...'T1234567'].map(h=>`<div>${h}<br><span style="font-size:24px" aria-label="${holes.includes(h)?'covered':'open'}">${holes.includes(h)?'●':'○'}</span></div>`).join('')+'</div>T = thumb · ● covered · ○ open'
 }

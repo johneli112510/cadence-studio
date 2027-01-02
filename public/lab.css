@@ -1,0 +1,17 @@
+.labRow,.hands,.holes{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.labRow select{display:block;min-height:44px;margin:5px 0;max-width:100%}
+.labRow h2{margin:0}
+.hands{justify-content:space-evenly;text-align:center;margin:16px 0}
+.holes{gap:5px;margin-top:6px}
+.holes span{display:grid;place-items:center;width:42px;height:42px;border:2px solid #15493e;border-radius:50%;font-weight:bold;color:#15493e;background:white}
+.holes .closed{background:#15493e;color:white}
+.holes .partial{background:linear-gradient(90deg,#f4c977 50%,white 50%)}
+.labNotes,#labBoard{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));align-items:center;text-align:center}
+#labBoard{grid-template-columns:36px repeat(var(--cols),minmax(48px,1fr));overflow-x:auto;padding:5px 0 12px;font-size:13px}
+#labBoard b:first-child,#labBoard button+b{position:sticky;left:0;background:#f8f7f0;padding:14px 0;border-radius:6px}
+.labNotes button,#labBoard button{padding:0;margin:0;min-height:48px;font-size:14px}
+#labBoard .target{background:#ffda91;color:#183a31;border-color:#a97120}
+.labNotes [aria-pressed=true],#labBoard [aria-pressed=true]{background:#15493e;color:white;box-shadow:inset 0 0 0 3px #fbd791}
+.lab .panel{min-width:0}
+@media(max-width:600px){.lab .panel{padding:12px}.lab h1{font-size:36px}.labRow h2{font-size:24px}#labBoard{gap:3px;grid-template-columns:31px repeat(var(--cols),minmax(44px,1fr))}}
+.labRow button{margin:0;box-shadow:none}.lab .panel{overflow:visible}#labBoard b{white-space:nowrap}
