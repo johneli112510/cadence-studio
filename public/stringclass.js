@@ -11,7 +11,7 @@ function practiceCourse(c,id){
  <p>${task}</p>${mainStudio.button(c,id)}
  ${bookAllowed(slot)?`<button id=stringBook class=ref><div>${titles[slot]}<br><small>Open PDF · Page ${page}</small></div>›</button><p role=status id=stringStatus></p>`:''}
  <div class=panel>${instrumentTools(c)}
- <p id=playedPitch aria-live=polite>Reference pitch · A4 = 440 Hz</p><button onclick="tool(0)">Metronome</button></div>
+ <p id=playedPitch aria-live=polite>Reference pitch · A4 = 440 Hz</p><button onclick="tool(0)">Metronome · <span id=tempoText>${state.bpm}</span> BPM</button></div>
  <div class=panel><h2>Check your playing</h2><p>${check}</p>
  <label>Practice notes<textarea style="width:100%" maxlength=2000 id=bowNotes></textarea></label>
  <button class=primary onclick="complete(${id})">${state.done[id]?'✓ Completed · Reopen':'Mark complete'}</button>

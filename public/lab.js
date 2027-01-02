@@ -34,6 +34,41 @@ const mainStudio=(()=>{
  }
  const button=(c,id)=>`<button class="outline studioLink" onclick="go('studioLab/${c}${id===undefined?'':'/'+id}')">${courseNames[c]} Studio →</button>`
  const select=(id,label,list)=>`<label>${label} <select id="${id}">${list.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>`
+ let pulseTimer=null,pulseBound=false
+ function stopPulse(){
+  if(pulseTimer){clearInterval(pulseTimer);pulseTimer=null}
+  const b=$('#pulseToggle')
+  if(b){b.textContent='Metronome';b.setAttribute('aria-pressed','false')}
+ }
+ function tempoBar(){
+  return `<div class="labRow" aria-label="Studio metronome"><button class="outline" id="bpmDown" aria-label="Decrease tempo by 5 BPM">−5</button><strong id="labBpm">${state.bpm} BPM</strong><button class="outline" id="bpmUp" aria-label="Increase tempo by 5 BPM">+5</button><button class="outline" id="pulseToggle" aria-pressed="false">Metronome</button></div>`
+ }
+ function startPulse(){
+  audio()
+  let beat=0
+  function hit(){tone(beat++%4?84:91,.09)}
+  hit()
+  pulseTimer=setInterval(hit,60000/state.bpm)
+  const b=$('#pulseToggle')
+  if(b){b.textContent='Stop click';b.setAttribute('aria-pressed','true')}
+ }
+ function bindTempo(){
+  if(!pulseBound&&typeof window!=='undefined'){
+   pulseBound=true
+   window.addEventListener('hashchange',stopPulse)
+  }
+  const toggle=$('#pulseToggle'),down=$('#bpmDown'),up=$('#bpmUp'),label=$('#labBpm')
+  if(!toggle)return
+  function setBpm(delta){
+   state.bpm=Math.min(200,Math.max(40,state.bpm+delta))
+   label.textContent=state.bpm+' BPM'
+   save()
+   if(pulseTimer){stopPulse();startPulse()}
+  }
+  down.onclick=()=>setBpm(-5)
+  up.onclick=()=>setBpm(5)
+  toggle.onclick=()=>pulseTimer?stopPulse():startPulse()
+ }
  function sound(c,pitches){
   stop()
   chordVoices=pitches.map(m=>instrumentTone(c,m,1.45))
@@ -43,6 +78,7 @@ const mainStudio=(()=>{
   let current=sax?71:67
   $('#labBody').innerHTML=`<div class="panel">
    <div class="labRow"><h2 id="labNote"></h2><button class="primary" id="repeatPitch">Hear note</button></div>
+   ${tempoBar()}
    <div id="labHands" aria-live="polite"></div></div>
    <h3>Written notes · ${sax?'E♭ alto':'Baroque soprano'}</h3>
    <div class="labNotes">${Array.from({length:sax?32:recorder.length},(_,i)=>`<button class="outline" data-midi="${low+i}">${note(low+i)}</button>`).join('')}</div>
@@ -54,6 +90,7 @@ const mainStudio=(()=>{
   }
   $('#repeatPitch').onclick=()=>sound(c,[concertPitch(c,current)])
   for(const b of main.querySelectorAll('[data-midi]'))b.onclick=()=>{current=+b.dataset.midi;show();$('#repeatPitch').click()}
+  bindTempo()
   show()
  }
  function board(c){
@@ -63,6 +100,7 @@ const mainStudio=(()=>{
   $('#labBody').innerHTML=`<div class="panel">
    <div class="labRow">${uke?select('rootNote','Root',names)+select('quality','Chord',['Major','Minor','Dominant 7']):select('position','Position',positions)}
     <button class="primary" id="repeatPitch">${uke?'Hear chord':'Hear note'}</button></div>
+   ${tempoBar()}
    <p id="labNote" aria-live="polite"></p>
    <div id="labBoard"></div>
    <p id="labHint"></p>
@@ -99,9 +137,11 @@ const mainStudio=(()=>{
   }
   $('#repeatPitch').onclick=()=>sound(c,last)
   for(const el of main.querySelectorAll('#labBody select'))el.onchange=()=>{draw(el.id!=='windowFret');if(el.id!=='windowFret')sound(c,last)}
+  bindTempo()
   draw(true)
  }
  function open(c){
+  stopPulse()
   const id=Number(location.hash.split('/')[2])
   const lesson=Number.isInteger(id)&&id>=0&&id<lessonCount&&lessonCourse(id)===c
   main.innerHTML=`<div class="lesson lab"><button class="back" onclick="go('${lesson?'lesson/'+id:'course/'+c}')">← Back to ${lesson?'lesson':'course'}</button><h1>${courseNames[c]} Studio</h1><div id="labBody"></div></div>`
