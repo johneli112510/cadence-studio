@@ -35,7 +35,13 @@ const drumStudies=[
  ['Across the kit',2,'S T S S F S F F',[0,4]],
  ['Cymbal balance',2,'CK H SH H KH H SH H'],
  ['Four-part fill',4,'S S S S T T T T F F F F S T F K'],
- ['Space and return',2,'K - S - K K S -']
+ ['Space and return',2,'K - S - K K S -'],
+ ['Paradiddle-diddle',3,'RLRRLLRLRRLL',[0,6]],
+ ['Flam taps',2,'RRLLRRLL',[0,2,4,6],1],
+ ['Drag paradiddle',4,'RLRRLRLLRLRRLRLL',[0,4,8,12],2],
+ ['Nine-stroke roll',4,'RRLLRRLLR---R---',[8,12]],
+ ['Ride against kick',4,'IK - H K IS - H - I K H - IS - HK -'],
+
 ]
 const drumLinks=[0,1,2,3,4,5,6,7,8,9,10,3,11,12,13,14,15,16,17,4,18,19,20,5,21,22,23,24,25,26,27,28,14,29,30,20,31,9,19,34,8,32,0,34,32,33,5,3]
 const drumLabels={H:'Hi-hat',O:'Open hat',C:'Crash',I:'Ride',T:'Rack tom',F:'Floor tom',S:'Snare',K:'Kick'}
@@ -86,10 +92,13 @@ window.drumStudio=function(lesson=-1){
  box.append(top)
  if(lesson>=0)box.append(el('small',courses[5][lesson][0]))
  box.append(controls,score,actions,status,pads,help)
- document.body.append(box);box.showModal()
+ proStudio.mount(box,5);document.body.append(box);box.showModal()
  let study,mode='',origin,beat,slot,frame,interval,epoch=0,noise,goals=[],hits=[],last=-999,lit=new Map()
  const sources=new Set(),buttons={}
  function sound(k,t,scale=1){
+  const key={K:36,S:38,H:42,O:46,C:49,I:51,T:47,F:41}[k]
+  const sampled=key&&proStudio.play(5,key,1,scale,bus,t,v=>sources.delete(v))
+  if(sampled){sources.add(sampled);return}
   const drum={K:[155,48,.42],T:[255,145,.32],F:[175,87,.42],S:[276,174,.15],M:[1160,1160,.065],m:[840,840,.055]}[k]
   function route(src,output,amount,life){
    const gain=ctx.createGain()

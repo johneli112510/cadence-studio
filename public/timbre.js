@@ -30,6 +30,10 @@ const instrumentTone=(()=>{
  return function instrumentTone(c,m,d=.95){
   if(c!==0&&!profiles[c])return tone(m,d)
   audio()
+  if(typeof proStudio!=='undefined'){
+   const sampled=proStudio.play(c,m,d)
+   if(sampled)return sampled
+  }
   if(context!==ctx){context=ctx;waves.clear();noiseBuffer=null;piano=null}
   if(c===0){
    piano??=grandEngine(.7)

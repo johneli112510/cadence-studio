@@ -107,6 +107,7 @@ function stopLab(){
  labEpoch++;clearInterval(labTimer)
  if(ctx)sessionMode('playback')
  micStream?.getTracks().forEach(t=>t.stop());micStream=null
+ if($('#liveTuner'))$('#liveTuner').textContent='Mic off'
  if($('#pitchOut'))$('#pitchOut').textContent='Mic off'
  if($('#tapper'))$('#tapper').disabled=true
 }
@@ -117,7 +118,7 @@ function detectPitch(a,sr){
  const len=a.length>>1
  let prev=0,top=0,k=0
  const scores=[]
- for(let lag=Math.floor(sr/1250);lag<=Math.min(len-1,Math.ceil(sr/58));lag++){
+ for(let lag=Math.floor(sr/2300);lag<=Math.min(len-1,Math.ceil(sr/58));lag++){
   let dot=0,sum=0
   for(let i=0;i<len;i++){const x=a[i],y=a[i+lag];dot+=x*y;sum+=x*x+y*y}
   const s=2*dot/sum;scores[lag]=s
@@ -127,9 +128,9 @@ function detectPitch(a,sr){
  if(top<.8||!scores[k-1]||!scores[k+1])return 0
  return sr/(k+.5*(scores[k-1]-scores[k+1])/(scores[k-1]+scores[k+1]-2*top))
 }
-async function listenPitch(){
+async function listenPitch(auto=false){
  stopLab();endDrone();audio();sessionMode('play-and-record')
- const epoch=labEpoch,out=$('#pitchOut')
+ const epoch=labEpoch,out=$(auto?'#liveTuner':'#pitchOut')
  out.textContent='Allow microphone access…'
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
@@ -137,12 +138,23 @@ async function listenPitch(){
   micStream=stream
   const node=ctx.createAnalyser();node.fftSize=4096
   const src=ctx.createMediaStreamSource(stream);src.connect(node)
+  const history=[]
   const buf=new Float32Array(node.fftSize),until=Date.now()+60000
   labTimer=setInterval(()=>{
    if(Date.now()>=until||!src.mediaStream.active)return stopLab()
    node.getFloatTimeDomainData(buf)
    const hz=detectPitch(buf,ctx.sampleRate)
-   if(!hz){out.textContent='Listening · sustain one note';return}
+   if(!hz){history.length=0;out.textContent='Listening · sustain one note';return}
+   if(auto){
+    const {m,cents}=proStudio.reading(hz)
+    if(history.length&&history[0].m!==m)history.length=0
+    history.push({m,cents})
+    if(history.length>16)history.shift()
+    const stable=history.length>=8?' · '+Math.round(100*history.filter(r=>Math.abs(r.cents)<=10).length/history.length)+'% within 10 cents':''
+    out.previousElementSibling.value=cents
+    out.textContent=nameOf(m)+' · '+hz.toFixed(1)+' Hz · '+(cents>0?'+':'')+cents+' cents · '+(Math.abs(cents)<=5?'In tune':cents>0?'Lower':'Raise')+stable
+    return
+   }
    const m=69+12*Math.log2(hz/440),d=Math.round((m-Number($('#goal').value))*100)
    out.textContent=nameOf(Math.round(m))+' · '+(Math.abs(d)<=10?'On target':Math.abs(d)+' cents '+(d>0?'sharp':'flat'))
   },125)

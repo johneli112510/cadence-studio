@@ -23,7 +23,11 @@ const vocalDrills=[
  ['Cadence','Hear the pull of the leading note back to the starting pitch.',[0,-1,0]],
  ['Register connection','Try a light octave only if both notes are comfortable. Otherwise select Neighbor turn.',[0,12,0]],
  ['Minor scale','Use a comfortable starting pitch. Listen for the minor third and sixth.',[0,2,3,5,7,8,10,12]],
- ['Major scale','Sing up one octave, pausing if needed. Choose a smaller exercise if the top feels difficult.',[0,2,4,5,7,9,11,12]]
+ ['Major scale','Sing up one octave, pausing if needed. Choose a smaller exercise if the top feels difficult.',[0,2,4,5,7,9,11,12]],
+ ['Soprano · floating fifth','Connect “oo” to “ah” on the upper pitch. Keep the descent even.',[0,4,7,7,5,4,2,0]],
+ ['Alto · vowel balance','Sing “oh” down the first three notes. Repeat on “ee” at the same volume.',[7,5,4,2,0,2,0]],
+ ['Tenor · register bridge','Use a quiet lip trill, then sing on “oo”. Keep the top note easy.',[0,2,4,5,7,5,4,2,0]],
+ ['Bass · resonant descent','Hum the first pitch. Open to “oh” as you descend, then sustain the root.',[7,4,2,0,0]]
 ]
 const vocalLinks=[0,1,2,3,4,5,6,0,7,8,9,3,10,11,12,13,2,7,0,14,15,1,4,3,16,17,2,7,18,10,19,7,6,12,9,22,10,6,7,18,5,20,9,18,1,20,23,3]
 function vocalReading(hz,target){
@@ -107,6 +111,7 @@ window.vocalStudio=function(lesson=-1){
   timer=setInterval(tick,ms);tick()
  }
  async function microphone(side){
+  box.dispatchEvent(new Event('endtune'))
   clear();busy();session=true
   const ticket=run
   large.textContent='Allow microphone';detail.textContent='Waiting for permission…'
@@ -165,6 +170,18 @@ window.vocalStudio=function(lesson=-1){
    },100)
   }catch{if(ticket===run)finish('Mic unavailable · Check permissions')}
  }
+ const parts=[
+  ['Choose voice part',60,3,''],
+  ['Soprano',65,24,'Float the upper note and return with the same light tone.'],
+  ['Alto',57,25,'Keep the vowel steady as you descend.'],
+  ['Tenor',53,26,'Let the tone lighten as the line rises.'],
+  ['Bass',45,27,'Keep a clear onset and avoid pressing down on low notes.']
+ ]
+ const part=select('Voice part',parts.map(([name],i)=>[name,i]))
+ part.onchange=()=>{
+  const [,root,exercise]=parts[part.selectedIndex]
+  range=false;drill.selectedIndex=exercise;roots.value=String(root);render()
+ }
  function render(){
   clear()
   const [,prompt,offsets]=vocalDrills[drill.selectedIndex],breath=!range&&!offsets.length
@@ -177,7 +194,7 @@ window.vocalStudio=function(lesson=-1){
    actions.append(btn('Capture low',()=>microphone('low')),btn('Capture high',()=>microphone('high')),btn('Clear',()=>{low=high=null;showRange()}))
    showRange();return
   }
-  coach.textContent=prompt
+  coach.textContent=(parts[part.selectedIndex][3]+' '+prompt).trim()
   if(breath){
    large.textContent='Easy breathing';detail.textContent='3 seconds in · 4 seconds out'
    actions.append(btn('Start breathing',breathing));return
@@ -198,10 +215,11 @@ window.vocalStudio=function(lesson=-1){
  tabs.append(singTab,breatheTab,rangeTab)
  settings.append(minus,roots,plus,speed)
  meter.append(needle);stage.append(large,meter,detail)
+ box.addEventListener('beforetune',render)
  box.append(header)
  if(lesson>=0)box.append(el('small',courses[3][lesson][0]))
- box.append(tabs,drill,settings,coach,track,stage,actions,result,help)
- document.body.append(box);box.showModal();render()
+ box.append(tabs,part,drill,settings,coach,track,stage,actions,result,help)
+ proStudio.mount(box,3);document.body.append(box);box.showModal();render()
  const hide=()=>{if(document.hidden)render()}
  window.addEventListener('pagehide',render)
  document.addEventListener('visibilitychange',hide)

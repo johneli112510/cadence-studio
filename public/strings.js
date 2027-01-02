@@ -4,8 +4,8 @@ window.stringStudio=function(c,lesson=-1){
  if(![1,2].includes(c)||!available(c)||document.getElementById('strings'))return
  stop();endTheory();endDrone();resetEar();stopLab()
  const violin=c===1,tuning=violin?[55,62,69,76]:[40,45,50,55,59,64]
- const options=violin?['First position','Second position','Third position','Fifth position']:['Frets 1–5','Frets 5–9','Frets 8–12','Frets 4–8']
- const starts=violin?[1,3,5,8]:[1,5,8,4]
+ const options=violin?['First position','Second position','Third position','Fifth position','Fourth position','Sixth position','Seventh position']:['Frets 1–5','Frets 5–9','Frets 8–12','Frets 4–8','Frets 3–7']
+ const starts=violin?[1,3,5,8,7,10,12]:[1,5,8,4,3]
  const chordData=[
   ['Em','022000','023000'],['Am','x02210','x02310'],['C','x32010','x32010'],
   ['G','320003','210003'],['D','xx0232','xx0132'],['A','x02220','x01230'],
@@ -62,16 +62,23 @@ window.stringStudio=function(c,lesson=-1){
  const stopBtn=button('Stop',()=>reset())
  info.setAttribute('role','status')
  bar.append(el('strong',names[c]+' fingerboard'),button('Close',()=>box.close()))
+ if(violin){
+  const opts=[...position.options]
+  for(const idx of [0,1,2,4,3,5,6])position.append(opts[idx])
+ }
  menu.append(drill,position);actions.append(listen,guide,strum,speed,stopBtn)
  const chord=violin?()=>null:studioChords.picker(menu,[drill,position],load)
  box.append(bar)
  if(lesson>=0&&lesson<48)box.append(el('small',courses[c][lesson][0]))
  box.append(menu,board,info,shapeLine,actions,help)
- document.body.append(box);box.showModal()
+ proStudio.coach(box,c,()=>exercise?.[4]?sequence.map(k=>{const [s,n]=pair(k);return tuning[s]+n}):[])
+ proStudio.mount(box,c);document.body.append(box);box.showModal()
  let mode='',step=0,timer,exercise,sequence=[],cells=new Map(),active=new Map()
  const voices=new Set()
  function sound(m,duration){
   audio()
+  const sampled=proStudio.play(c,m,duration,1,bus,ctx.currentTime,v=>voices.delete(v))
+  if(sampled){voices.add(sampled);return sampled}
   const t=ctx.currentTime,f=440*2**((m-69)/12),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
   const osc=ctx.createOscillator()
   osc.frequency.value=f
@@ -106,15 +113,16 @@ window.stringStudio=function(c,lesson=-1){
   if(exercise?.[4]&&+exercise[4][s]===n)return exercise[3][s]
   if(!violin&&exercise?.[3]&&sequence.includes(k))return exercise[3][sequence.indexOf(k)]
   if(violin&&exercise?.[3]&&sequence.includes(k))return exercise[3][sequence.indexOf(k)]
-  const offset=n-starts[position.selectedIndex]
+  const offset=n-starts[+position.value]
   if(!violin)return !exercise?.[4]&&sequence.includes(k)?['1','2','3','4','4'][offset]:''
-  return ['1122334','1122334','1223344','1122334'][position.selectedIndex][offset]
+  return ['1122334','1122334','1223344','1122334','1122334','1122334','1122334'][+position.value][offset]
  }
  function describe(k){
   const [s,n]=pair(k),f=finger(k)
   return nameOf(tuning[s]+n)+' · '+nameOf(tuning[s])+' string · '+(!n?'open':(violin?'finger '+f:'fret '+n+(f?' · finger '+f:'')))
  }
  function reset(){
+  proStudio.stopStudy()
   clearTimeout(timer);mode='';step=0;active.clear()
   for(const v of voices)v.mute()
   for(const k of cells.values())k.classList.remove('hit','target')
@@ -122,7 +130,7 @@ window.stringStudio=function(c,lesson=-1){
  }
  function draw(){
   reset();cells.clear();board.replaceChildren()
-  const start=starts[position.selectedIndex],shape=exercise?.[4]
+  const start=starts[+position.value],shape=exercise?.[4]
   const offsets=[0,...Array.from({length:violin?7:5},(_,i)=>start+i)]
   board.style.setProperty('--cols',offsets.length)
   for(const n of offsets)board.append(el('span',!n?'Open':violin?'+'+n:n))
@@ -151,7 +159,7 @@ window.stringStudio=function(c,lesson=-1){
  function load(){
   const choice=chord()
   exercise=choice?studioChords.guitar(...choice,chordData):drills[drill.selectedIndex-1]
-  if(exercise)position.selectedIndex=exercise[1]
+  if(exercise)position.value=String(exercise[1])
   sequence=!exercise?[]:exercise[4]?Array.from(exercise[4],(n,s)=>n==='x'?null:code(s,+n)).filter(Boolean):exercise[2].split(' ')
   draw()
  }

@@ -6,7 +6,7 @@ window.fluteStudio=function(lesson=-1){
  stop();endTheory();endDrone();stopLab();resetEar()
  const lower=['T123456c','T123456s','T123456','T123456e','T12345e','T1234e','T1236e','T123e','T123ge','T12e','T14e','T1e']
  const middle=['1e','e','T23456','T23456e',...lower.slice(4)]
- const upper=['1e','e','T23e','T123g456e','T1245e','T134e','T136e','123e','23ge','T24e']
+ const upper=['1e','e','T23e','T123g456e','T1245e','T134e','T136e','123e','23ge','T24e','T4d','b13D','123g4']
  const chart=[...lower,...middle,...upper]
  const names=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B']
  const pitch=n=>names[n%12]+(4+Math.floor(n/12))
@@ -36,18 +36,22 @@ window.fluteStudio=function(lesson=-1){
  const noteBar=el('div','','flRow'),diagram=el('div','','flDiagram'),tip=el('p'),status=el('div','','flStatus')
  status.setAttribute('role','status')
  const legend=el('small','Filled = press · Outline = release')
- const keys=new Map(),controlsMap={T:'B thumb',b:'B-flat thumb','1':'Left index','2':'Left middle','3':'Left ring',g:'Left little finger G sharp','4':'Right index','5':'Right middle','6':'Right ring',e:'Right little finger E flat',s:'Right little finger C sharp',c:'Right little finger low C'}
+ const keys=new Map(),controlsMap={T:'B thumb',b:'B-flat thumb','1':'Left index','2':'Left middle','3':'Left ring',g:'Left little finger G sharp','4':'Right index','5':'Right middle','6':'Right ring',e:'Right little finger E flat',s:'Right little finger C sharp',c:'Right little finger low C',d:'D trill',D:'D sharp trill'}
  let note=0,step=0,mode='',timer,voice,pressed=new Set(),thumb=false
- const goal=()=>thumb&&[10,22].includes(note)?'b1e':chart[note]
+ const alternatives={10:'b1e',22:'b1e',30:'b136e'}
+ const goal=()=>thumb&&alternatives[note]||chart[note]
  function silence(){
   if(!voice)return
   const v=voice;voice=null
+  if(v.mute)return v.mute()
   v.gain.gain.cancelAndHoldAtTime?.(ctx.currentTime)
   v.gain.gain.setTargetAtTime(0,ctx.currentTime,.013)
   v.osc.stop(ctx.currentTime+.07);v.noise.stop(ctx.currentTime+.07)
  }
  function hear(duration=.95){
   audio();silence()
+  voice=proStudio.play(4,note+60,duration)
+  if(voice)return
   const t=ctx.currentTime,f=440*2**((note-9)/12)
   const osc=ctx.createOscillator(),gain=ctx.createGain(),noise=ctx.createBufferSource()
   const wave=Float32Array.from([0,1,.21,.085,.03,.009])
@@ -98,6 +102,7 @@ window.fluteStudio=function(lesson=-1){
  group('Right hand','456',['Index','Middle','Ring'])
  group('Left extras','Tbg',['B thumb','B♭ thumb','G♯'])
  group('Right footjoint','esc',['E♭','C♯','Low C'])
+ group('Trill keys','dD',['D','D♯'])
  const alt=button('B♭ thumb',()=>{thumb=!thumb;show(note)})
  const lowerBtn=button('−',()=>show(note-1)),higherBtn=button('+',()=>show(note+1))
  lowerBtn.setAttribute('aria-label','Lower semitone');higherBtn.setAttribute('aria-label','Higher semitone')
@@ -112,7 +117,7 @@ window.fluteStudio=function(lesson=-1){
  function display(){
   notes.selectedIndex=note;lowerBtn.disabled=note===0;higherBtn.disabled=note===chart.length-1
   const test=mode==='quiz'||mode==='hint'
-  alt.hidden=!!mode||![10,22].includes(note)
+  alt.hidden=!!mode||!alternatives[note]
   alt.textContent=thumb?'Use B thumb':'Use B♭ thumb'
   check.hidden=hint.hidden=!test;reset.hidden=!!mode;stopBtn.hidden=!mode
   quiz.hidden=listen.hidden=!!mode
@@ -150,7 +155,7 @@ window.fluteStudio=function(lesson=-1){
  box.append(head)
  if(lesson>=0)box.append(el('small',courses[4][lesson][0]))
  box.append(controls,noteBar,status,diagram,legend,actions,tip)
- document.body.append(box);box.showModal();show(sequence()[0])
+ proStudio.mount(box,4);document.body.append(box);box.showModal();show(sequence()[0])
  const pause=()=>{if(document.hidden)show(note)}
  document.addEventListener('visibilitychange',pause)
  box.onclose=()=>{clear();document.removeEventListener('visibilitychange',pause);box.remove()}

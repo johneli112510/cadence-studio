@@ -11,6 +11,8 @@ function grandEngine(volume){
  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/(ctx.sampleRate*.008))
  function strike(m,force=.8){
   if(voices.size>=32)voices.values().next().value.mute()
+  const sampled=proStudio.play(0,m,3,force,output,ctx.currentTime,v=>voices.delete(v))
+  if(sampled){voices.add(sampled);return sampled}
   const now=ctx.currentTime,f=440*2**((m-69)/12),life=Math.min(18,9*(220/f)**.32)
   const damper=ctx.createGain(),pan=ctx.createStereoPanner(),parts=[]
   pan.pan.value=(m-62)/128
@@ -139,7 +141,15 @@ function grandPiano(lesson=-1){
  bottom.append(label,tempo,button('Stop all',()=>reset()))
  box.append(top)
  if(lessonMode)box.append(el('small','Lesson '+(lesson+1)+' · '+courses[0][lesson][0]))
- box.append(transport,controls,status,keyboard,bottom)
+ const technique=row(),hand=proStudio.choices('Hand',['Right hand','Left hand'],load)
+ const form=proStudio.choices('Keyboard study',['Block chord','Arpeggio','Major scale','Natural minor scale'],load)
+ const inversion=proStudio.choices('Inversion',['Root position','First inversion','Second inversion','Third inversion'],load)
+ const tips=el('div','','practiceTips')
+ technique.append(form,hand,inversion)
+ technique.style.flexWrap='wrap'
+ let fingers=''
+ box.append(transport,technique,controls,status,keyboard,tips,bottom)
+ proStudio.midi(box,proStudio.mount(box,0),press,release,reset)
  document.body.append(box);box.showModal()
  const black=m=>[1,3,6,8,10].includes(m%12)
  const range=()=>12*(span.selectedIndex+1)
@@ -166,7 +176,7 @@ function grandPiano(lesson=-1){
    k.classList.toggle('pressed',active.has(m)||mode==='listen'&&lit.includes(m))
    k.classList.toggle('target',mode==='guide'&&lit.includes(m)&&!matched.has(m)||!mode&&chord()&&sequence[0]?.includes(m)&&!active.has(m))
   })
-  if(!mode)status.textContent=active.size?[...active].sort((a,b)=>a-b).map(nameOf).join(' · '):chord()&&sequence.length?studioChords.spelling(...chord())+' · Right hand '+(sequence[0].length===3?'1–3–5':'1–2–3–5'):nameOf(start)+' – '+nameOf(start+range())+'   ·   Play freely or choose an exercise'
+  if(!mode)status.textContent=active.size?[...active].sort((a,b)=>a-b).map(nameOf).join(' · '):chord()&&sequence.length?sequence.flat().map(nameOf).join(' · '):nameOf(start)+' – '+nameOf(start+range())+'   ·   Play freely or choose an exercise'
  }
  function release(id){
   const v=held.get(id)
@@ -187,13 +197,30 @@ function grandPiano(lesson=-1){
  function load(){
   reset()
   const choice=chord()
+  technique.style.display=choice?'flex':'none'
+  tips.hidden=!choice
+  const kind=transport.querySelector('[aria-label="Chord type"]')
+  kind.disabled=form.selectedIndex>=2
+  fingers=''
+  
   prev.disabled=next.disabled=span.disabled=!!choice
   if(choice){
    priorSpan??=span.selectedIndex
    const [r,q]=choice
-   sequence=[studioChords.intervals[q].map(i=>60+r+i)]
-   start=60
-   span.selectedIndex=sequence[0].at(-1)>72?1:0
+   const base=hand.selectedIndex?48:60
+   const scale=form.selectedIndex>=2
+   const steps=studioChords.intervals[q]
+   inversion.disabled=scale
+   inversion.options[3].disabled=steps.length===3
+   if(inversion.selectedIndex>=steps.length)inversion.selectedIndex=0
+   const inv=scale?0:inversion.selectedIndex
+   const study=keyboardStudy(r,steps,inv,form.selectedIndex,hand.selectedIndex)
+   fingers=study.fingers
+   const notes=study.offsets.map(i=>base+r+i)
+   sequence=form.selectedIndex?notes.map(n=>[n]):[notes]
+   tips.textContent=(hand.selectedIndex?'Left':'Right')+' · Suggested fingers '+[...fingers].join(' – ')+' · 1 = thumb'
+   start=base
+   span.selectedIndex=Math.ceil((Math.max(...notes)-base)/12)-1
    draw()
    prev.disabled=next.disabled=true
    return
@@ -209,11 +236,12 @@ function grandPiano(lesson=-1){
  function advance(){
   matched.clear()
   if(step===sequence.length){
-   const done=mode==='guide';reset();status.textContent=done?'Complete · '+(chord()?sequence[0].map(nameOf).join(' + '):drill.selectedOptions[0].text):'Ready for your turn';return
+   const done=mode==='guide';reset();status.textContent=done?'Complete · '+(chord()?form.selectedOptions[0].text:drill.selectedOptions[0].text):'Ready for your turn';return
   }
   lit=sequence[step]
   const beat=60000/Number(tempo.value)/(!chord()&&drill.selectedIndex===23?3:1)
   status.textContent=(step+1)+' / '+sequence.length+'   ·   '+(lit.map(nameOf).join(' + ')||'Rest')
+  if(fingers&&form.selectedIndex)status.textContent+=' · Finger '+fingers[step]
   paint()
   if(mode==='listen'){
    const playing=lit.map((m,i)=>synth().strike(m,!chord()&&drill.selectedIndex===22&&i<lit.length-1?.4:.85))
@@ -228,11 +256,14 @@ function grandPiano(lesson=-1){
   else guide.textContent='Exit'
   advance()
  }
- function press(id,m){
+ function press(id,m,force=.8){
   if(mode==='listen')reset()
   if(held.get(id)?.m===m)return
   release(id)
-  held.set(id,synth().strike(m));paint()
+  if(!mode&&!keys.has(m)&&m>=21&&m<=108){
+   start=Math.max(21,Math.min(108-range(),Math.floor(m/12)*12));draw()
+  }
+  held.set(id,synth().strike(m,force));paint()
   if(mode!=='guide'||!lit.length)return
   if(!lit.includes(m)){status.textContent='Try '+lit.map(nameOf).join(' + ');return}
   matched.add(m);paint()
@@ -257,4 +288,21 @@ function grandPiano(lesson=-1){
   reset();engine?.close();document.removeEventListener('visibilitychange',hide);window.removeEventListener('blur',reset);box.remove()
  }
  load()
+}
+
+// One octave. Fingering strings are ordered from lowest to highest pitch.
+function keyboardStudy(root,intervals,inv,form,left){
+ if(form>=2){
+  const major=form===2
+  const right=major?
+   '12312345 23123412 12312345 31234123 12312345 12341234 23412312 12312345 34123123 12312345 21231234 12312345':
+   '12312345 34123123 12312345 23123412 12312345 12341234 34123123 12312345 23123412 12312345 21231234 12312345'
+  const lower=major?
+   '54321321 32143213 54321321 32143213 54321321 54321321 43213214 54321321 32143213 54321321 32143213 43214321':
+   '54321321 32143213 54321321 21432132 54321321 54321321 43213214 54321321 32143213 54321321 32143213 43214321'
+  return {offsets:major?[0,2,4,5,7,9,11,12]:[0,2,3,5,7,8,10,12],fingers:(left?lower:right).split(' ')[root]}
+ }
+ const offsets=intervals.map((_,i)=>intervals[(i+inv)%intervals.length]+(i+inv>=intervals.length?12:0))
+ const fingers=intervals.length===4?(left?'5321':'1235'):left?(inv===2?'521':'531'):(inv===1?'125':'135')
+ return {offsets,fingers}
 }

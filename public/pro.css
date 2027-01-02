@@ -1,0 +1,17 @@
+.proTools,.proPractice,.practiceTips{margin:12px 0;color:#183e34;font:15px/1.5 system-ui;overflow-wrap:anywhere}
+.proTools{padding:6px 0;border-top:1px solid #d2ded5}
+.proTools summary,#labHands summary{font-weight:650;min-height:44px;line-height:44px;cursor:pointer}
+.proTools>div,.proPractice{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.proTools button,.proTools select,.proPractice button,.proPractice select{min-width:0;max-width:100%;padding:9px 12px;background:#e4eee5;border:1px solid #ccd9cd;color:#163e32;border-radius:12px;font:600 15px system-ui;min-height:44px;touch-action:manipulation;margin:0}
+.proPractice .practiceTips{width:100%;margin:0}
+#autoPitch{display:grid;gap:6px;text-align:center;padding:12px;color:#fff;background:#124538;border-radius:14px;margin-block:8px}
+#autoPitch output{font:600 18px system-ui}
+#autoPitch small{color:#f3ebde}
+#autoPitch meter{width:100%;height:22px}
+#cueText{min-height:3em}
+#grand .gpRow[style*="wrap"] select{min-width:90px}
+@media(max-width:540px){
+ .proPractice select,.proPractice button,.proTools button{flex:1 1 120px}
+ .proTools select,.proPractice select{font-size:16px}
+ #grand .gpRow[style*="wrap"] select{flex-basis:96px}
+}

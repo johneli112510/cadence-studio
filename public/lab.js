@@ -4,23 +4,32 @@ const mainStudio=(()=>{
  const shapes=[
  '0003 1114 2220 3331 4442 2010 3121 0232 5343 2100 3211 4322',
  '0333 1444 2210 3321 0432 1013 2120 0231 1342 2000 3111 4222',
- '0001 1112 2223 3334 1202 2313 3424 0212 1323 0100 1211 2322'
+ '0001 1112 2223 3334 1202 2313 3424 0212 1323 0100 1211 2322',
+ '0002 1113 2224 3335 1302 2413 3524 0222 1333 1100 2211 3322',
+ '3333 4444 2213 3324 0202 1313 2424 0211 1322 0000 1111 2222'
  ].map(row=>row.split(' '))
  const fingers=[
  '0003 1114 1230 2341 2341 2010 3121 0231 4131 2100 3211 3211',
  '0134 1234 2310 3421 0321 1013 2130 0231 2341 2000 3111 4111',
- '0001 1112 1112 1112 1203 2314 2314 0213 1324 0100 1324 1324'
+ '0001 1112 1112 1112 1203 2314 2314 0213 1324 0100 1324 1324',
+ '0002 1113 1113 1113 1302 2413 2413 0111 1222 1200 2311 2311',
+ '1111 1111 2314 2314 0102 1314 1314 0211 1423 0000 1111 1111'
  ].map(row=>row.split(' '))
  // Paired holes are marked with +, a vented thumb with ~.
- const recorder='T1234567 T123456+7 T123456 T12345+6 T12345 T123467 T12356 T123 T1345+6 T12 T134 T1 T2 12 2 23456 ~12345 ~12346 ~1235 ~123 ~124 ~12 ~1256+7 ~1245 ~145'.split(' ')
+ const recorder='T1234567 T123456+7 T123456 T12345+6 T12345 T123467 T12356 T123 T1245+6 T12 T134 T1 T2 12 2 23456 ~12345 ~12346 ~1235 ~123 ~124 ~12 ~1256+7 ~1245 ~145 ~1346 ~1346'.split(' ')
  function saxKeys(m){
+  if(m===90)return ['', 'Palm D + Palm E♭ + Palm F + Side E + high F♯ key (if fitted)']
   if(m>=86)return ['', ['Palm D','Palm E♭','Side E','Palm F'].slice(0,m-85).join(' + ')]
   if(m<62)return ['123456',['Low B♭','Low B','Low C','Low C♯'][m-58]]
   const i=(m-62)%12
   return [['123456','123456','12345','1234','1235','123','123','12','1','1','2',''][i],({1:'E♭',6:'G♯',8:'Bis'})[i]]
  }
- function diagram(c,m){
-  const sax=c===10,[held,extra]=sax?saxKeys(m):[recorder[m-60]]
+ function alternate(c,m){
+  if(c===10)return ({66:['1234','Side F♯'],78:['1234','Side F♯'],70:['12','Side B♭'],82:['12','Side B♭'],72:['1','Side C'],84:['1','Side C'],88:['23','Front F'],89:['2','Front F']})[m]
+  return ({65:['T12346','Tremolo with D'],67:['T1236','Tremolo · may sound flat'],68:['T1245','Check tuning'],69:['T1345','Quick turn'],70:['T234','For adjacent C and D']})[m]
+ }
+ function diagram(c,m,alt=false){
+  const sax=c===10,[held,extra]=alt?alternate(c,m):sax?saxKeys(m):[recorder[m-60]]
   function hand(label,keys){
    return `<div><b>${label}</b><div class="holes">${[...keys].map(k=>{
     const part=held.includes('+'+k)||k==='T'&&held.includes('~')
@@ -30,6 +39,8 @@ const mainStudio=(()=>{
   }
   return `<div class="hands">${hand('Left',sax?'123':'T123')}${hand('Right',sax?'456':'4567')}</div>
    <p>${sax?'Octave key '+(m>=74?'on':'off')+' · '+(extra||'No extra keys'):'T = thumb'+(held.includes('~')?' · Crack the thumb hole slightly':held.includes('+')?' · Cover one opening of hole '+held.at(-1):'')}</p>
+   ${!sax&&m===85?'<p>Close the bell for C♯6. Release it for D6.</p>':''}
+   ${!sax&&extra?'<p>'+extra+'</p>':''}
    <div class="muted">Filled = ${sax?'press':'cover'} · Hollow = open</div>`
  }
  const button=(c,id)=>`<button class="outline studioLink" onclick="go('studioLab/${c}${id===undefined?'':'/'+id}')">${courseNames[c]} Studio →</button>`
@@ -114,11 +125,17 @@ const mainStudio=(()=>{
    ${tempoBar()}
    <div id="labHands" aria-live="polite"></div></div>
    <h3>Written notes · ${sax?'E♭ alto':'Baroque soprano'}</h3>
-   <div class="labNotes">${Array.from({length:sax?32:recorder.length},(_,i)=>`<button class="outline" data-midi="${low+i}">${note(low+i)}</button>`).join('')}</div>
+   <div class="labNotes">${Array.from({length:sax?33:recorder.length},(_,i)=>`<button class="outline" data-midi="${low+i}">${note(low+i)}</button>`).join('')}</div>
    <p>${sax?'1–3 are left index through ring. 4–6 are right index through ring. Try switching between C♯5 and D5 slowly, adding the octave key as the fingers land.':'1–3 are left index through ring. 4–7 are right index through little finger. Alternate E4 and F4. Lift 5 as 6 and 7 land together.'}</p>`
   function show(){
    $('#labNote').textContent=note(current)+' → '+note(concertPitch(c,current))+' sounding'
-   $('#labHands').innerHTML=diagram(c,current)
+   const area=$('#labHands')
+   area.innerHTML=diagram(c,current)
+   if(alternate(c,current)){
+    const details=document.createElement('details')
+    details.innerHTML='<summary>Alternate fingering</summary>'+diagram(c,current,true)
+    area.append(details)
+   }
    for(const b of main.querySelectorAll('[data-midi]'))b.setAttribute('aria-pressed',+b.dataset.midi===current)
   }
   $('#repeatPitch').onclick=()=>sound(c,[concertPitch(c,current)])
@@ -129,9 +146,9 @@ const mainStudio=(()=>{
  function board(c){
   const uke=c===9,viola=c===7
   const tuning=uke?ukeOpen:viola?[69,62,55,48]:[57,50,43,36]
-  const positions=viola?['First','Third']:['First','Fourth']
+  const positions=viola?['First','Third','Second','Fourth','Fifth','Sixth','Seventh']:['First','Fourth','Second','Third','Neck octave']
   $('#labBody').innerHTML=`<div class="panel">
-   <div class="labRow">${uke?select('rootNote','Root',names)+select('quality','Chord',['Major','Minor','Dominant 7']):select('position','Position',positions)}
+   <div class="labRow">${uke?select('rootNote','Root',names)+select('quality','Chord',['Major','Minor','Dominant 7','Major 7','Minor 7']):select('position','Position',positions)}
     <button class="primary" id="repeatPitch">${uke?'Hear chord':'Hear note'}</button></div>
    ${tempoBar()}
    <p id="labNote" aria-live="polite"></p>
@@ -139,13 +156,23 @@ const mainStudio=(()=>{
    <p id="labHint"></p>
    ${uke?select('windowFret','Frets',['Open – 4','1 – 5','5 – 9','8 – 12']):''}</div>
    <p>${uke?'High G tuning · Rows run from string 4 to 1. Gold tiles show the chord. 0 is open, 1–4 run from index to little finger. A repeated finger can press several strings as a barre. Play each string separately, then strum. Move closer to the fret if a note buzzes.':'Swipe across the board for more notes on small screens. Numbers show left-hand fingers. Open means no finger. Tap a note, sing it, then match it with a slow bow. Compare your fourth finger with the next open string when they share a pitch.'}</p>`
+  if(!uke){
+   const menu=$('#position'),opts=[...menu.options]
+   for(const i of viola?[0,2,1,3,4,5,6]:[0,2,3,1,4])menu.append(opts[i])
+   menu.value='0'
+  }
   let last=[tuning[0]]
   function draw(changeChord){
    const pos=uke?0:+$('#position').value
    const shape=uke?[...shapes[$('#quality').value][$('#rootNote').value]].map(Number):[]
    if(uke&&changeChord)$('#windowFret').value=shape.includes(5)?1:0
    const start=uke?[0,1,5,8][$('#windowFret').value]:0
+   proStudio.stopStudy()
    const offsets=uke?[0,1,2,3,4].map(n=>start+n):viola?(pos?[0,5,6,7,8,9,10,11,12]:[0,1,2,3,4,5,6,7]):pos?[0,7,8,9,10]:[0,2,3,4,5]
+   if(!uke&&pos>=2){
+    const first=(viola?[2,5,3,7,9,10,12]:[2,7,3,5,12])[pos]
+    for(let i=1;i<offsets.length;i++)offsets[i]+=first-(viola?5:7)
+   }
    const labels=uke?offsets.map(n=>n||'Open'):viola?(pos?['Open','1','Lo 2','2','Lo 3','3','Lo 4','4','Hi 4']:['Open','Lo 1','1','Lo 2','2','3','Hi 3','4']):['Open','1','2','3','4']
    const grid=$('#labBoard')
    grid.scrollLeft=0
@@ -172,6 +199,7 @@ const mainStudio=(()=>{
   for(const el of main.querySelectorAll('#labBody select'))el.onchange=()=>{draw(el.id!=='windowFret');if(el.id!=='windowFret')sound(c,last)}
   bindTempo()
   draw(true)
+  proStudio.coach($('#labBody'),c,()=>last)
  }
  function open(c){
   stopPulse()
@@ -183,6 +211,7 @@ const mainStudio=(()=>{
    podium.mount(lesson?courses[6][id-288][2]:'4')
   }else if(c>=10)winds(c)
   else board(c)
+  if(c!==6)proStudio.mount($('#labBody'),c)
  }
  return {open,button,diagram}
 })()
