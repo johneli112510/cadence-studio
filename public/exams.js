@@ -2,7 +2,7 @@ window.examCenter=function(initial,student){
  const el=(tag,t='',cls='')=>{const e=document.createElement(tag);e.textContent=t;e.className=cls;return e}
  const btn=(t,fn,cls='')=>{const b=el('button',t,cls);b.type='button';b.onclick=fn;return b}
  const kinds=['Music theory','Ear training','Sight-reading','Rhythm accuracy']
- const termName=i=>['Piano','Violin','Guitar','Singing','Flute','Drums'][i>>2]+' · '+['Beginner','Intermediate','Advanced','Performance'][i%4]
+ const termName=i=>['Piano','Violin','Guitar','Singing','Flute','Drums','Conducting','Viola','Cello','Ukulele','Alto Saxophone','Recorder'][i>>2]+' · '+['Beginner','Intermediate','Advanced','Performance'][i%4]
  const date=t=>new Date(t).toLocaleDateString('en-GB',{timeZone:'Asia/Dubai'})
  const box=el('dialog','','examBox'),body=el('div'),msg=el('p'),top=el('div','','exrow')
  const style=el('style',[
@@ -10,10 +10,10 @@ window.examCenter=function(initial,student){
  '.examBox{width:min(94vw,600px);max-height:90dvh;border:0;border-radius:20px;padding:20px;margin:auto}.examBox::backdrop{background:#132f27aa}',
  '.examBox h2,.exCert h2{font:normal 27px Georgia;margin:16px 0 8px}.examBox p{margin:10px 0;white-space:pre-line}.examBox p:empty{display:none}',
  '.examBox button,.examBox select{font:600 15px system-ui;border:0;border-radius:14px;background:#e8ece4;color:#184935;min-height:44px;padding:10px 14px;margin:4px 0;touch-action:manipulation}',
- '.examBox select{width:100%;background:white;border:1px solid #ccc}.examBox button.solid{background:#154b3c;color:white}',
- '.exrow{display:flex;justify-content:space-between;align-items:center;gap:8px}.examBox .unit{padding:10px 0;border-bottom:1px solid #d9ded3}',
+ '.examBox select{max-width:100%;font-size:16px;width:100%;background:white;border:1px solid #ccc}.examBox button.solid{background:#154b3c;color:white}',
+ '.exrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.examBox .unit{padding:10px 0;border-bottom:1px solid #d9ded3}',
  '.examBox small{display:block;letter-spacing:normal;text-transform:none;color:#536960;font:14px system-ui}.examBox summary{cursor:pointer;margin:15px 0;font-weight:600}',
- '.examBox .gridAnswers{display:grid;grid-template-columns:1fr 1fr;gap:6px}.examBox .pad{width:100%;height:125px;font-size:24px;user-select:none}',
+ '.examBox .gridAnswers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.examBox .pad{width:100%;height:125px;font-size:24px;user-select:none}',
  '.examBox svg{display:block;width:100%;max-width:310px;margin:auto}.exCert{padding:7%;border:5px double #a67f38;text-align:center;margin:12px 0;background:white}.exCert p{margin:14px 0}.exCert small{font-size:12px;display:block}',
  'body>.exCert{display:none}@media print{body:has(>.exCert)>:not(.exCert){display:none!important}body:has(>.exCert){margin:0!important;background:white!important;padding:0!important}body>.exCert{display:block;margin:8% auto;break-inside:avoid}dialog.examBox::backdrop{display:none}}'
  ].join(''))
@@ -22,7 +22,7 @@ window.examCenter=function(initial,student){
  function printStart(){if(cert){copy=cert.cloneNode(true);document.body.append(copy)}}
  function printEnd(){copy?.remove()}
  window.addEventListener('beforeprint',printStart);window.addEventListener('afterprint',printEnd)
- top.append(el('strong','Examination center · 2.0'),btn('Close',()=>box.close()))
+ top.append(el('strong','Examination center'),btn('Close',()=>box.close()))
  msg.setAttribute('role','status')
  box.append(style,top,msg,body);document.body.append(box);box.showModal()
  box.onclose=()=>{quiet();printEnd();window.removeEventListener('beforeprint',printStart);window.removeEventListener('afterprint',printEnd);box.remove()}
@@ -83,7 +83,8 @@ window.examCenter=function(initial,student){
   const up=y>56,x=up?147:133
   let art='<svg viewBox="0 0 240 114" role="img" aria-label="Staff with one note">'
   for(let i=0;i<5;i++)art+='<path d="M8 '+(32+i*12)+'H232" stroke="currentColor"/>'
-  art+=q.drums?'<path d="M22 44v24M32 44v24" stroke="black" stroke-width="5"/>':'<path fill="none" stroke="black" stroke-width="2.3" d="M30 79 C15 74 24 55 37 65 C48 76 32 91 20 79 C2 60 47 43 33 17 C19 25 32 61 36 91 Q36 106 23 99"/>'
+  if(!q.drums&&q.clef&&q.clef!=='treble')art+=staffClef(q.clef)
+  else art+=q.drums?'<path d="M22 44v24M32 44v24" stroke="black" stroke-width="5"/>':'<path fill="none" stroke="black" stroke-width="2.3" d="M30 79 C15 74 24 55 37 65 C48 76 32 91 20 79 C2 60 47 43 33 17 C19 25 32 61 36 91 Q36 106 23 99"/>'
   if(y===92)art+='<path d="M126 92h28" stroke="black"/>'
   art+='<ellipse cx="140" cy="'+y+'" rx="8" ry="5" stroke="black" stroke-width="2" fill="'+(q.drums&&q.symbol<2?'white':'black')+'"/>'
   if(!q.drums||q.symbol>0)art+='<path stroke="black" stroke-width="2" d="M'+x+' '+y+'v'+(up?-35:35)+'"/>'

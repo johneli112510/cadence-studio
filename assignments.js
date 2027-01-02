@@ -55,7 +55,7 @@ export async function assignments(bucket,who,b,read,json,error,upload){
  if(teacher&&learner?.status!=='approved')return error('Choose an approved student.',403)
  const key='practice/v1/'+id,obj=await bucket.get(key)
  const items=obj?await obj.json():[],now=Date.now(),today=day(now)
- const terms=Array.from({length:24},(_,i)=>i).filter(i=>!learner.policy?.courses||learner.policy.courses.includes(String(i>>2)))
+ const terms=Array.from({length:48},(_,i)=>i).filter(i=>!learner.policy?.courses||learner.policy.courses.includes(String(i>>2)))
  const result=()=>json({items,today,learner:learner.name,terms})
  if(b.op==='list')return result()
  const item=items.find(x=>x.id===b.task)
@@ -80,6 +80,7 @@ export async function assignments(bucket,who,b,read,json,error,upload){
    }
    item.status='Submitted'
   }else if(teacher&&item.status==='Submitted'&&['complete','revise'].includes(b.op)){
+   if(item.jury!==undefined&&!terms.includes(item.jury))return error('Course access is paused.',403)
    if(item.jury!==undefined&&!b.grades)return error('Rate all four criteria for this jury.')
    item.status=b.op==='complete'?'Completed':'Revise'
   }else return error('Action unavailable.',403)
@@ -112,7 +113,7 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
  function button(title,fn,alt=false){
   const b=el('button',title);b.type='button';b.onclick=fn;if(alt)b.className='alt';return b
  }
- const termName=i=>['Piano','Violin','Guitar','Singing','Flute','Drums'][i>>2]+' · '+['Beginner','Intermediate','Advanced','Performance'][i%4]
+ const termName=i=>['Piano','Violin','Guitar','Singing','Flute','Drums','Conducting','Viola','Cello','Ukulele','Alto Saxophone','Recorder'][i>>2]+' · '+['Beginner','Intermediate','Advanced','Performance'][i%4]
  const juryTitle=x=>x.jury===undefined?x.title:termName(x.jury)+' jury · '+x.title
  bar.className='topline'
  bar.append(el('strong',report?'Performance report':semester!==undefined?'Teacher jury · '+termName(semester):student?'Assignments · '+name:'My assignments'),button('Close',()=>box.close(),true))
@@ -254,6 +255,13 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
   const rank=x=>x.status==='Completed'?2:(student?x.status==='Submitted':x.status!=='Submitted')?0:1
   for(const x of items.sort((a,b)=>rank(a)-rank(b)||a.due.localeCompare(b.due))){
    const jury=x.jury!==undefined
+   const rubricLabels=jury?[
+    ['Touch and balance','Hand coordination'],['Bow control','Intonation'],['Right-hand control','Fretting accuracy'],
+    ['Breath and resonance','Pitch and diction'],['Air and articulation','Fingering and pitch'],['Stick control','Limb coordination'],
+    ['Gesture clarity','Cues and releases'],['Bow distribution','Alto-clef accuracy'],['Bow contact','Shifts and intonation'],
+    ['Strumming control','Chord changes'],['Air and articulation','Keywork and pitch'],['Air and tonguing','Hole coverage and pitch']
+   ][x.jury>>2]:null
+   const labels=rubricLabels?[rubricLabels[0],criteria[1],rubricLabels[1],criteria[3]]:criteria
    const d=el('details'),summary=el('summary',juryTitle(x))
    const pending=['Assigned','Revise'].includes(x.status)
    const due=pending&&today>x.due?'Overdue':pending&&today===x.due?'Due today':'Due'
@@ -270,13 +278,13 @@ export const openPractice=String.raw`function openPractice(student,name,report=f
     }
     if(h.grades){
      d.append(el('strong','Performance · '+h.grades.reduce((a,b)=>a+b,0)+'/20'))
-     criteria.forEach((c,i)=>d.append(el('small',c+' · '+h.grades[i]+'/5')))
+     labels.forEach((c,i)=>d.append(el('small',c+' · '+h.grades[i]+'/5')))
     }
    }
    const attempt={task:x.id,version:x.history.length}
    if(student&&x.status==='Submitted'){
     const n=field(d,'Feedback'),rubric=el('div')
-    const marks=criteria.map(c=>{
+    const marks=labels.map(c=>{
      const row=el('label',c+' '),select=el('select')
      select.style.cssText='display:block;width:100%;font:inherit;padding:8px;border-radius:8px;background:white;color:inherit'
      select.add(new Option('Choose rating',''))

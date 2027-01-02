@@ -1,7 +1,7 @@
 function practiceCourse(c,id){
  const instrument=courseNames[c],slot=c+4,subtitle=['Alto clef','Bass clef','High G tuning','E-flat transposition','Soprano in C'][c-7]
  if(id===undefined){
-  main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${instrument}</h1><p>${count(c)} of 48 lessons complete · ${subtitle}</p>${mainStudio.button(c)}${listing(c)}${scoreLink()}</div>`
+  main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${instrument}</h1><p>${count(c)} of 48 lessons complete · ${subtitle}</p>${mainStudio.button(c)}${termLink(c)}${listing(c)}${scoreLink()}</div>`
   return
  }
  state.last=id;state.started=true;save()

@@ -67,3 +67,13 @@ assert.equal((await practiceAudio(takeRequest(),bucket,{id:student,policy:{cours
 assert.equal((await media(takeRequest(),student)).items[0].status,'Submitted')
 assert.equal((await teach({...assess,task:exam.id})).status,400)
 assert.equal((await teach({...assess,task:exam.id,grades})).items[0].status,'Completed')
+
+assert.equal((await teach({...create,jury:48})).status,403)
+for(let c=6;c<12;c++){
+ const task=(await teach({...create,jury:4*c+3})).items[0].id
+ form.set('task',task)
+ assert.equal((await media(takeRequest(),student)).items[0].status,'Submitted')
+ assert.equal((await limited('owner',{student,...assess,task,grades})).status,403)
+ assert.equal((await run(other,{...assess,task,grades})).status,403)
+ assert.equal((await teach({...assess,task,grades})).items[0].status,'Completed')
+}

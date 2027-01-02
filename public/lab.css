@@ -15,3 +15,28 @@
 .lab .panel{min-width:0}
 @media(max-width:600px){.lab .panel{padding:12px}.lab h1{font-size:36px}.labRow h2{font-size:24px}#labBoard{gap:3px;grid-template-columns:31px repeat(var(--cols),minmax(44px,1fr))}}
 .labRow button{margin:0;box-shadow:none}.lab .panel{overflow:visible}#labBoard b{white-space:nowrap}
+
+/* Keep tempo and exam controls in reach in portrait and landscape. */
+.lab [aria-label="Studio metronome"]{display:grid;grid-template-columns:48px minmax(80px,1fr) 48px minmax(128px,1fr);gap:8px;align-items:center;text-align:center;border-block:1px solid #dbe1d8;padding:10px 0;margin:12px 0}
+.lab [aria-label="Studio metronome"] button{min-height:46px;padding:6px;touch-action:manipulation}
+.lab #labBpm{font-variant-numeric:tabular-nums}
+.lab #pulseToggle[aria-pressed=true]{background:#15493e;color:white}
+.lab :focus-visible,.acad :focus-visible,.examBox :focus-visible,#vocalStudio :focus-visible{outline:3px solid #b27825;outline-offset:2px}
+.acad .ref,.acad .item{overflow-wrap:anywhere;white-space:normal;text-align:left}
+.acad select,.acad input,.acad textarea,.lab select{font-size:16px;max-width:100%}
+.acad button,.acad select,.lab button{min-height:44px;touch-action:manipulation}
+#vocalStudio .vRow{flex-wrap:wrap}
+#vocalStudio .vRow select{flex:1 1 90px;min-width:0;width:auto}
+#vocalStudio .vRow button,#vocalStudio select,#vocalStudio .vNotes button{min-height:44px;touch-action:manipulation}
+#vocalStudio .vRow select,#vocalStudio>select{font-size:16px}
+@media(max-width:540px){
+ .lab [aria-label="Studio metronome"]{grid-template-columns:48px 1fr 48px}
+ .lab #pulseToggle{grid-column:1/-1}
+ .acad .panel{padding:14px}
+ .acad h1{font-size:clamp(28px,8vw,40px)}
+ #vocalStudio .vRow:last-of-type button{flex:1 1 auto}
+}
+@media(max-height:550px){
+ #vocalStudio .vStage{min-height:76px;padding:8px}
+ .lab h1,.acad h1{font-size:30px;margin-block:8px}
+}

@@ -43,10 +43,10 @@ window.vocalStudio=function(lesson=-1){
  drill.selectedIndex=vocalLinks[lesson]??3
  const roots=select('Starting pitch',Array.from({length:41},(_,i)=>[nameOf(40+i),40+i]))
  roots.value='60'
- const tempos=[45,60,72,84,96,108]
+ const tempos=Array.from({length:161},(_,i)=>40+i)
  const speed=select('Playback tempo',tempos.map(b=>[b+' bpm',b]))
  const baseBpm=typeof state==='object'&&Number.isFinite(state?.bpm)?state.bpm:60
- speed.value=String(tempos.reduce((a,b)=>Math.abs(b-baseBpm)<Math.abs(a-baseBpm)?b:a))
+ speed.value=String(Math.max(40,Math.min(200,Math.round(baseBpm))))
  const coach=el('p'),track=el('div','','vNotes'),large=el('strong'),detail=el('div'),meter=el('div','','vMeter'),needle=el('i'),result=el('p','','vResult')
  const help=el('small','Microphone analysis stays on this device. No recordings are saved. Choose an easy range and stop if uncomfortable.')
  const rangeTab=btn('Range check',()=>{range=true;render()}),singTab=btn('Warm-ups',()=>{range=false;if(!drill.selectedIndex)drill.selectedIndex=3;render()})
@@ -104,7 +104,7 @@ window.vocalStudio=function(lesson=-1){
    mark(step);large.textContent=nameOf(pattern[step]);detail.textContent=(loop?'Loop · ':'Listen · ')+(step+1)+' / '+pattern.length
    osc=instrumentTone(3,pattern[step++],ms*.0009)
   }
-  tick();timer=setInterval(tick,ms)
+  timer=setInterval(tick,ms);tick()
  }
  async function microphone(side){
   clear();busy();session=true
@@ -192,7 +192,8 @@ window.vocalStudio=function(lesson=-1){
   large.textContent='Start on '+nameOf(pattern[0]);detail.textContent='Listen first, then match each note at your own pace.'
   actions.append(btn('Listen',()=>listen(false)),btn('Loop',()=>listen(true)),btn('Sing with mic',()=>microphone(null)))
  }
- drill.onchange=roots.onchange=speed.onchange=render
+ drill.onchange=roots.onchange=render
+ speed.onchange=()=>{state.bpm=+speed.value;save();render()}
  header.append(el('strong','Vocal studio'),btn('Close',()=>box.close()))
  tabs.append(singTab,breatheTab,rangeTab)
  settings.append(minus,roots,plus,speed)
@@ -202,6 +203,7 @@ window.vocalStudio=function(lesson=-1){
  box.append(tabs,drill,settings,coach,track,stage,actions,result,help)
  document.body.append(box);box.showModal();render()
  const hide=()=>{if(document.hidden)render()}
+ window.addEventListener('pagehide',render)
  document.addEventListener('visibilitychange',hide)
- box.onclose=()=>{clear();document.removeEventListener('visibilitychange',hide);box.remove()}
+ box.onclose=()=>{clear();window.removeEventListener('pagehide',render);document.removeEventListener('visibilitychange',hide);box.remove()}
 }

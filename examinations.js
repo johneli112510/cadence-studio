@@ -45,11 +45,12 @@ function shuffle(input){
  return a
 }
 function generate(term,kind){
- const level=term%4,drums=term>=20
+ const level=term%4,course=term>>2,drums=course===5
+ const clef=course===7?'alto':course===8?'bass':'treble'
  if(kind===3)return {bpm:[64,76,88,104][level]}
  const intervals=['Unison','Minor second','Major second','Minor third','Major third','Perfect fourth','Tritone','Perfect fifth','Minor sixth','Major sixth','Minor seventh','Major seventh','Octave']
  const spans=[[0,4,7,12],[2,3,4,5,7,12],[1,2,3,4,5,6,7,8,9], [1,2,3,4,5,6,7,8,9,10,11,12]][level]
- const pitches=['C4','D4','E4','F4','G4','A4','B4','C5','D5','E5','F5']
+ const pitches=clef==='alto'?'D3 E3 F3 G3 A3 B3 C4 D4 E4 F4 G4'.split(' '):clef==='bass'?'E2 F2 G2 A2 B2 C3 D3 E3 F3 G3 A3'.split(' '):['C4','D4','E4','F4','G4','A4','B4','C5','D5','E5','F5']
  const durations=['Whole','Half','Quarter','Eighth','Sixteenth']
  const make=(answer,others,extra)=>({answer,choices:shuffle([answer,...shuffle(others.filter(x=>x!==answer)).slice(0,3)]),...extra})
  if(kind===0)return {questions:shuffle(bank[level]).slice(0,5).map(([a,b,...c])=>make(b,c,{prompt:a}))}
@@ -62,7 +63,7 @@ function generate(term,kind){
    return make(intervals[k],spans.map(n=>intervals[n]),{prompt:'Identify the ascending interval or unison.',pair:[root,root+k]})
   }
   const labels=drums?durations:pitches
-  return make(labels[k],available.map(n=>labels[n]),{prompt:drums?'Identify the written duration.':'Identify the written treble-clef note.',symbol:k,drums})
+  return make(labels[k],available.map(n=>labels[n]),{prompt:drums?'Identify the written duration.':'Identify the written '+clef+'-clef note.',symbol:k,drums,clef})
  })}
 }
 export async function examinations(bucket,who,b,read,json,error){
@@ -70,7 +71,7 @@ export async function examinations(bucket,who,b,read,json,error){
  if((!preview&&!/^[a-f0-9]{32}$/.test(id))||(!admin&&b.student!==undefined)||(admin&&b.op!=='list'))return error('Student access required.',403)
  const user=admin?(await read(bucket,id))?.user:who
  if(!user||(admin&&user.status!=='approved'))return error('Student unavailable.',403)
- const terms=Array.from({length:24},(_,i)=>i).filter(t=>!user.policy?.courses||user.policy.courses.includes(String(t>>2)))
+ const terms=Array.from({length:48},(_,i)=>i).filter(t=>!user.policy?.courses||user.policy.courses.includes(String(t>>2)))
  const term=b.term??terms[0]
  if(term===undefined&&b.op==='list')return json({terms})
  if(!terms.includes(term))return error('Semester unavailable.',403)

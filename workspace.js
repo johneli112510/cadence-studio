@@ -1,7 +1,7 @@
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}})
 const schema='CREATE TABLE IF NOT EXISTS workspace_items (account TEXT NOT NULL, item TEXT NOT NULL, revision TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(account,item))'
 let initialized
-const allowed=/^(?:activity\/\d{13}-[a-f0-9-]{36}|bpm|started|last|skills\/[01]\/best|theory\/(?:[0-9]|1[0-5])\/best|(?:done|notes|reviews)\/(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-7][0-9]|28[0-9]|29[0-9]|3[0-9]{2}|4[0-9]{2}|5[0-6][0-9]|57[0-5])|terms\/(?:[0-9]|1[0-9]|2[0-3])\/(?:work|notes|result|passed|scoreId|best)|sheetNotes\/[a-f0-9]{32}\/(?:bars|page|end|bpm|notes|stage)|(?:bookmarks|positions)\/[a-zA-Z0-9_.:"-]+|ink\/[a-zA-Z0-9_.:"-]+)$/
+const allowed=/^(?:activity\/\d{13}-[a-f0-9-]{36}|bpm|started|last|skills\/[01]\/best|theory\/(?:[0-9]|1[0-5])\/best|(?:done|notes|reviews)\/(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-7][0-9]|28[0-9]|29[0-9]|3[0-9]{2}|4[0-9]{2}|5[0-6][0-9]|57[0-5])|terms\/(?:[0-9]|[1-3][0-9]|4[0-7])\/(?:work|notes|result|passed|scoreId|best)|sheetNotes\/[a-f0-9]{32}\/(?:bars|page|end|bpm|notes|stage)|(?:bookmarks|positions)\/[a-zA-Z0-9_.:"-]+|ink\/[a-zA-Z0-9_.:"-]+)$/
 function valid(k,v){
  if(v===null)return true
  if(k==='last')return Number.isInteger(v)&&v>=0&&v<576

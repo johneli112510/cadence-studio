@@ -34,21 +34,52 @@ const mainStudio=(()=>{
  }
  const button=(c,id)=>`<button class="outline studioLink" onclick="go('studioLab/${c}${id===undefined?'':'/'+id}')">${courseNames[c]} Studio →</button>`
  const select=(id,label,list)=>`<label>${label} <select id="${id}">${list.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>`
- let pulseTimer=null,pulseBound=false
+ let pulseTimer=null,pulseBound=false,pulseContext=null
+ const clicks=new Set()
  function stopPulse(){
-  if(pulseTimer){clearInterval(pulseTimer);pulseTimer=null}
+  clearTimeout(pulseTimer);pulseTimer=null
+  if(pulseContext)pulseContext.removeEventListener('statechange',checkPulse)
+  pulseContext=null
+  for(const src of clicks){src.disconnect();src.stop()}
+  clicks.clear()
   const b=$('#pulseToggle')
   if(b){b.textContent='Metronome';b.setAttribute('aria-pressed','false')}
  }
  function tempoBar(){
-  return `<div class="labRow" aria-label="Studio metronome"><button class="outline" id="bpmDown" aria-label="Decrease tempo by 5 BPM">−5</button><strong id="labBpm">${state.bpm} BPM</strong><button class="outline" id="bpmUp" aria-label="Increase tempo by 5 BPM">+5</button><button class="outline" id="pulseToggle" aria-pressed="false">Metronome</button></div>`
+  return `<div class="labRow" role="group" aria-label="Studio metronome"><button class="outline" id="bpmDown" aria-label="Decrease tempo by 5 BPM">−5</button><strong id="labBpm">${state.bpm} BPM</strong><button class="outline" id="bpmUp" aria-label="Increase tempo by 5 BPM">+5</button><button class="outline" id="pulseToggle" aria-pressed="false">Metronome</button></div>`
+ }
+ function checkPulse(){
+  if(pulseContext&&pulseContext.state!=='running')stopPulse()
  }
  function startPulse(){
   audio()
-  let beat=0
-  function hit(){tone(beat++%4?84:91,.09)}
-  hit()
-  pulseTimer=setInterval(hit,60000/state.bpm)
+  const clock=pulseContext=ctx
+  clock.addEventListener('statechange',checkPulse)
+  let beat=0,next=clock.currentTime+.03
+  const period=60/state.bpm
+  function schedule(){
+   if(clock!==pulseContext)return
+   const now=clock.currentTime
+   // Skip missed beats after a stall. Never play a burst of catch-up clicks.
+   if(next<now){
+    const skip=Math.ceil((now-next)/period)
+    next+=skip*period;beat+=skip
+   }
+   while(next<now+.12){
+    const src=clock.createOscillator(),env=clock.createGain()
+    src.frequency.value=440*2**(((beat++%4?84:91)-69)/12)
+    env.gain.setValueAtTime(0,next)
+    env.gain.linearRampToValueAtTime(.17,next+.009)
+    env.gain.exponentialRampToValueAtTime(.0001,next+.09)
+    src.connect(env);env.connect(bus)
+    clicks.add(src)
+    src.onended=()=>{clicks.delete(src);env.disconnect()}
+    src.start(next);src.stop(next+.09)
+    next+=period
+   }
+   pulseTimer=setTimeout(schedule,25)
+  }
+  schedule()
   const b=$('#pulseToggle')
   if(b){b.textContent='Stop click';b.setAttribute('aria-pressed','true')}
  }
@@ -56,6 +87,8 @@ const mainStudio=(()=>{
   if(!pulseBound&&typeof window!=='undefined'){
    pulseBound=true
    window.addEventListener('hashchange',stopPulse)
+   window.addEventListener('pagehide',stopPulse)
+   document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPulse();stop()}})
   }
   const toggle=$('#pulseToggle'),down=$('#bpmDown'),up=$('#bpmUp'),label=$('#labBpm')
   if(!toggle)return

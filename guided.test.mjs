@@ -57,3 +57,16 @@ assert.equal(load({courses:[]}).assigned,0)
 const db={prepare:sql=>({run:async()=>{},bind:()=>({all:async()=>({results:sql.includes('done/')?[...seen].map(id=>({item:'done/'+id,data:'"01/01/2027"'})):[]})})})}
 const report=await learningReport(db,'student')
 for(const course of report.courses)assert.deepEqual(course.done.map(d=>d.lesson).sort((a,b)=>a-b),Array.from({length:48},(_,i)=>i+1))
+
+const limits=[185,31,49,1,356,34,19,22,50,87,141,48,44,50,49,33]
+const slots=[[0,3,4],[3,5,8],[3,6],[0,2,3,4,7],[2],[1],[9,10],[11],[12],[13],[14],[15]]
+for(const id of seen){
+ const keys=full.study[id][0]
+ assert.ok(keys.length)
+ for(const key of keys){
+  assert.match(key,/^\d+-\d+$/)
+  const [slot,page]=key.split('-').map(Number)
+  assert.ok(slots[full.lessonCourse(id)].includes(slot),id+' '+key)
+  assert.ok(page>0&&page<=limits[slot],key)
+ }
+}

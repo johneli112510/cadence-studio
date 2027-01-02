@@ -65,9 +65,9 @@ function drawScores(){
   if($('#piece'+i)){$('#piece'+i).hidden=false;return}
   list.insertAdjacentHTML('beforeend',`<section class=panel id=piece${i}><small>${b.private?'Owner only':'Members'}</small><h2>${safeName(b.title)}</h2>
   ${b.composer?'<p>'+safeName(b.composer)+'</p>':''}
-  ${seq(24).filter(n=>recordFor(n).scoreId===b.id).map(n=>`<p>✓ ${names[n>>2]} · Semester ${n%4+1}</p>`).join('')}
+  ${seq(48).filter(n=>recordFor(n).scoreId===b.id).map(n=>`<p>✓ ${courseNames[n>>2]} · Semester ${n%4+1}</p>`).join('')}
   <button class=primary onclick="openScore(${i})">Read score</button>${readingPosition(b,true)>1&&r.page?`<button onclick="openPDF(scores[${i}].id,0,scores[${i}])">Resume p. ${readingPosition(b,true)}</button>`:''}
-  <details><summary>Assign to semester</summary>${names.map((name,c)=>available(c)?`<p><b>${name}</b></p>${levels.map((label,l)=>`<button onclick="assignPiece(${4*c+l},${i})">${l+1} · ${label}</button>`).join('')}`:'').join('')}</details>
+  <details><summary>Assign to semester</summary>${courseNames.map((name,c)=>available(c)?`<p><b>${name}</b></p>${levels.map((label,l)=>`<button onclick="assignPiece(${4*c+l},${i})">${l+1} · ${label}</button>`).join('')}`:'').join('')}</details>
   <div class=filters><label>Start page<input data-field=page type=number min=1 max="${Number(b.pages)}"></label><label>End page<input data-field=end type=number min=1 max="${Number(b.pages)}"></label><label>Measures<input data-field=bars placeholder="12–24"></label><label>Target BPM<input data-field=bpm type=number min=40 max=200></label></div>
   <button onclick="setPracticeTempo(Math.min(200,Math.max(40,+practice(${i}).bpm||60)))">Start metronome</button>
   <label>Status<select onchange="editScore(${i},'stage',+this.value);drawScores()">${stages.map((x,j)=>`<option value="${j}" ${r.stage===j?'selected':''}>${x}</option>`).join('')}</select></label>

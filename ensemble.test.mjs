@@ -35,3 +35,10 @@ test('New lesson boundary and cross-account denial',async()=>{
  assert.equal((await get(575,'student')).status,404)
  assert.equal((await get(576,'student')).status,400)
 })
+test('Semester sync accepts term 47, rejects 48 and blocks other accounts',async()=>{
+ const db={prepare:()=>({run:async()=>{},bind(){return this},first:async()=>null})}
+ const read=(term,who)=>workspace(new Request('https://local/api/workspace?item=terms/'+term+'/best',{headers:{'X-Cadence-Account':who}}),{WORKSPACE:db},'student')
+ assert.equal((await read(47,'other')).status,403)
+ assert.equal((await read(47,'student')).status,404)
+ assert.equal((await read(48,'student')).status,400)
+})

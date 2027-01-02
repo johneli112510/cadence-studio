@@ -40,8 +40,36 @@ const res=await run({op:'submit',answers:[0,1,2,3,4,5,6,7],token:retry.token})
 assert.equal(res.result.score,0)
 assert.equal(res.best[3],100)
 assert.equal(res.history.length,5)
-for(let term=0;term<24;term++)for(let kind=0;kind<3;kind++){
+for(let term=0;term<48;term++)for(let kind=0;kind<3;kind++){
  const exam=await run({op:'start',term,kind},admin)
  assert.equal(exam.questions.length,5)
  for(const q of exam.questions)assert.equal(new Set(q.choices).size,4)
+}
+
+assert.equal((await run({op:'list',term:48},admin)).status,403)
+for(let course=0;course<12;course++){
+ const id=course.toString(16).repeat(32)
+ const user={id,name:'Student '+course,policy:{courses:[String(course)]}}
+ const term=course*4+3
+ const list=await run({op:'list',term},user)
+ assert.deepEqual(list.terms,[term-3,term-2,term-1,term])
+ assert.equal((await run({op:'list',term:(term+4)%48},user)).status,403)
+ for(let kind=0;kind<4;kind++){
+  const start=await run({op:'start',term,kind},user)
+  const active=store.get('exams/v2/'+id+'/'+term).json().active
+  if(kind===2)for(const q of start.questions){
+   assert.equal(q.drums,course===5)
+   assert.equal(q.clef,course===7?'alto':course===8?'bass':'treble')
+  }
+  const answers=kind===3?Array.from({length:8},(_,i)=>i*60000/start.bpm):active.questions.map(q=>q.answer)
+  const result=await run({op:'submit',term,token:start.token,answers},user)
+  assert.equal(result.result.score,100)
+  assert.equal(result.certificate,undefined)
+ }
+ store.set('practice/v1/'+id,{json:()=>[{jury:term,status:'Completed',history:[{grades:[4,4,4,4],at:1}]}]})
+ const cert=(await run({op:'list',term},user)).certificate
+ assert.equal(cert.name,user.name)
+ assert.equal((await run({op:'list',term},user)).certificate.code,cert.code)
+ assert.equal((await run({op:'list',term,student:id},learner)).status,403)
+ assert.equal((await run({op:'list',term},{...user,id:'f'.repeat(32)})).certificate,undefined)
 }

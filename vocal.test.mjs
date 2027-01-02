@@ -22,3 +22,28 @@ for(const rate of [44100,48000,96000]){
   }
  }
 }
+
+import test from 'node:test'
+test('Listen ends once, Loop repeats on the shared tempo and Stop cancels playback',()=>{
+ const js=load('vocal')
+ const listen=js.slice(js.indexOf(' function listen('),js.indexOf(' async function microphone'))
+ const notes=[]
+ let tick,delay,finished=0
+ const player=Function('instrumentTone','setInterval','clearInterval','done',`
+ let step,timer,osc
+ const speed={value:'85'},pattern=[60,64,67],large={},detail={}
+ function clear(){clearInterval(timer);osc?.stop()}
+ function finish(){clear();done()}
+ function nameOf(n){return n} function busy(){} function audio(){} function mark(){}
+ ${listen}
+ return {listen,clear}
+ `)((c,n)=>{assert.equal(c,3);notes.push(n);return {stop(){}}},(fn,d)=>{tick=fn;delay=d;return 1},()=>{tick=null},()=>finished++)
+ player.listen(false);tick();tick();tick()
+ assert.equal(delay,60000/85)
+ assert.equal(finished,1)
+ assert.equal(tick,null)
+ player.listen(true);tick();tick();tick()
+ assert.deepEqual(notes,[60,64,67,60,64,67,60])
+ assert.equal(finished,1)
+ player.clear();assert.equal(tick,null)
+})

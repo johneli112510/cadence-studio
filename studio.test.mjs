@@ -26,9 +26,14 @@ test('studio metronome clamps BPM and toggles pulse safely',()=>{
   '#labBpm':{textContent:''},
   '#pulseToggle':{onclick:null,textContent:'',attrs:{},setAttribute(k,v){this.attrs[k]=v}}
  }
- const mod=Function('state','save','audio','tone','$',
+ let pump,hidden
+ const starts=[]
+ const ctx={currentTime:0,state:'running',addEventListener(){},removeEventListener(){},
+  createGain:()=>({connect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}}),
+  createOscillator:()=>({frequency:{},connect(){},disconnect(){},stop(){},start(t){ticks++;starts.push(t)}})}
+ const mod=Function('state','save','audio','ctx','bus','setTimeout','window','document','stop','$',
   readFileSync('public/lab.js','utf8').replace('return {open,button,diagram}','return {tempoBar,bindTempo,stopPulse}')+';return mainStudio'
- )(state,()=>{saved++},()=>{},()=>{ticks++},sel=>els[sel]||null)
+ )(state,()=>{saved++},()=>{},ctx,{},fn=>{pump=fn;return 1},{addEventListener(){}},{hidden:true,addEventListener(k,fn){hidden=fn}},()=>{},sel=>els[sel]||null)
  assert.match(mod.tempoBar(),/60 BPM/)
  mod.bindTempo()
  els['#bpmDown'].onclick()
@@ -43,6 +48,16 @@ test('studio metronome clamps BPM and toggles pulse safely',()=>{
  assert.equal(els['#pulseToggle'].textContent,'Stop click')
  assert.equal(els['#pulseToggle'].attrs['aria-pressed'],'true')
  assert.equal(ticks,1)
+ ctx.currentTime=1.46;pump()
+ assert.deepEqual(starts,[.03,1.53])
+ ctx.currentTime=6;pump()
+ assert.equal(starts.length,3)
+ assert.ok(Math.abs(starts[2]-6.03)<1e-8)
+ hidden()
+ ctx.currentTime=7.5;pump()
+ assert.equal(starts.length,3)
+ state.bpm=199;els['#bpmUp'].onclick()
+ assert.equal(state.bpm,200)
  mod.stopPulse()
  assert.equal(els['#pulseToggle'].textContent,'Metronome')
  assert.equal(els['#pulseToggle'].attrs['aria-pressed'],'false')

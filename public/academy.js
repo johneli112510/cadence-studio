@@ -16,31 +16,31 @@ function nextTerm(c){
 }
 function termLink(c){
  const n=nextTerm(c)
- return `<div class=term><small>Music academy · ${names[c]}</small><p>${levels[n%4]} · Semester ${n%4+1} of 4</p><button onclick="go('academy/${n}')">Open semester →</button></div>`
+ return `<div class=term><small>Music academy · ${courseNames[c]}</small><p>${levels[n%4]} · Semester ${n%4+1} of 4</p><button onclick="go('academy/${n}')">Open semester →</button></div>`
 }
 function transcript(){
- return '<h2>Academy record · Self-assessments</h2>'+names.map((name,c)=>!available(c)?'':`<button class=item onclick="go('academy/${nextTerm(c)}')">${name} · ${levels.filter((_,i)=>recordFor(4*c+i).passed).length}/4 juries passed →</button>`).join('')
+ return '<h2>Academy record · Self-assessments</h2>'+courseNames.map((name,c)=>!available(c)?'':`<button class=item onclick="go('academy/${nextTerm(c)}')">${name} · ${levels.filter((_,i)=>recordFor(4*c+i).passed).length}/4 juries passed →</button>`).join('')
 }
 function academy(n){
- const c=n>>2,l=n%4,r=recordFor(n),id=c*6+[0,2,4,5][l],keys=study[id][0]
- return `<div class="lesson acad"><button class=back onclick="go('course/${c}')">← ${names[c]} lessons</button>
- <h1>${names[c]} academy</h1>
+ const c=n>>2,l=n%4,r=recordFor(n),id=c<6?c*6+[0,2,4,5][l]:lessonId(c,l*12),keys=study[id][0]
+ return `<div class="lesson acad"><button class=back onclick="go('course/${c}')">← ${courseNames[c]} lessons</button>
+ <h1>${courseNames[c]} academy</h1>
  <div>${levels.map((x,j)=>`<button class="${j===l?'primary':'outline'}" onclick="go('academy/${4*c+j}')">${j+1} · ${x}${recordFor(4*c+j).passed?' ✓':''}</button>`).join('')}</div>
  ${semesterList(c,l,true)}
- <div class=term><small>Semester ${l+1} · ${levels[l]} · 12 weeks</small><h2>Weeks 1–4 · Technique</h2><p>${projects[c][l]}</p>
- <button onclick="go('lesson/${id}')">Review fundamentals · ${courses[c][id%6][0]} →</button></div>
+ <div class=term><small>Semester ${l+1} · ${levels[l]} · 12 weeks</small><h2>Weeks 1–4 · Technique</h2><p>${projects[c]?.[l]||courses[c][l*12][c===6?3:2]}</p>
+ <button onclick="go('lesson/${id}')">Review fundamentals · ${courses[c][lessonIndex(id)][0]} →</button></div>
  <section class=panel><small>Weeks 5–8</small><h2>Repertoire workshop</h2>${assignmentDetails(r.scoreId)}${scoreLink(c,l)}<p>${repertoire[l]}</p>
  <label>Work, exercise or bar numbers<input id=work maxlength=160 style="width:100%" placeholder="Enter your selection" oninput="storeTerm(${n},{work:this.value,scoreId:null})"></label>
- <p>Related book study · ${study[id][1]}</p>${keys.map(k=>`<button class=ref onclick="stopLab();readPage('${k}')">${pageTitle(k)} ›</button>`).join('')}
+ <p>${keys.length?'Related book study · '+(study[id][1]||courses[c][lessonIndex(id)][0]):'Use your assigned study material.'}</p>${keys.map(k=>`<button class=ref onclick="stopLab();readPage('${k}')">${pageTitle(k)} ›</button>`).join('')}
  <label>Interpretation journal<textarea id=interpret maxlength=1500 placeholder="What changed between takes?" oninput="storeTerm(${n},{notes:this.value})"></textarea></label>
  </section>
  <section class=panel><small>Semester assessment</small><h2>Examination center</h2><p>Theory, listening, reading and rhythm · 80% per exam</p><button class=primary onclick="examCenter(${n})">Open exams</button></section>
- <section class=panel><small>Weeks 9–11</small><h2>Sight-reading practice</h2><p>Read an unfamiliar line in 4/4. ${c===5?'Tap the rhythm on your pad, then identify each duration.':'Perform the line first, then identify the written pitches in order. Guitar reads an octave above sounding pitch.'} The quiz scores recognition. Rate your playing separately at the jury.</p>
+ <section class=panel><small>Weeks 9–11</small><h2>Sight-reading practice</h2><p>Read an unfamiliar line in 4/4. ${c===5?'Tap the rhythm on your pad, then identify each duration.':'Identify the written pitches in order, then practice the line in a comfortable octave.'} The quiz scores recognition. Rate your playing separately at the jury.</p>
  <button class=primary onclick="newExam(${n})">New reading</button><div id=exam></div><p id=best>Best score · ${r.best??'—'}% · Pass at 80%</p></section>
- <section class=panel>${c===5?'<h2>Pulse check</h2><p>Listen to four clicks, then tap eight steady beats at the same tempo.</p><button onclick="pulseTest()">Start count-in</button><button id=tapper disabled>Tap beat</button><p id=pulse></p>':pitchPanel(c)}</section>
+ <section class=panel>${c===5||c===6?'<h2>Pulse check</h2><p>Listen to four clicks, then tap eight steady beats at the same tempo.</p><button onclick="pulseTest()">Start count-in</button><button id=tapper disabled>Tap beat</button><p id=pulse></p>':pitchPanel(c)}</section>
  ${owner?'':`<section class=panel><small>Week 12 · Teacher review</small><h2>Semester jury</h2><p>Submit your performance and view your teacher’s decision.</p><button class=primary onclick="window.openPractice(undefined,undefined,false,${n})">Teacher jury</button></section>`}
- <form class=panel id=jury onsubmit="event.preventDefault();juryResult(${n},this)"><small>Week 12 · Self-assessment</small><h2>Perform in one take</h2><p>${studioData.faculty[c].juryPrompt}</p><p>Perform your selected repertoire. Ask a listener to rate it or assess yourself. Pass with a named selection, 80% reading and at least Secure in every category.</p>
- ${['Sound & ease','Pulse & recovery',c===5?'Limb balance':'Pitch or voicing','Expression & continuity'].map((x,j)=>`<label>${x} <select name="j${j}" required><option value="">Rate</option>${studioData.rubricLevels.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>`).join('')}
+ <form class=panel id=jury onsubmit="event.preventDefault();juryResult(${n},this)"><small>Week 12 · Self-assessment</small><h2>Perform in one take</h2><p>${studioData.faculty[c]?.juryPrompt||courses[c][l*12+11].at(-1)}</p><p>Perform your selected repertoire. Ask a listener to rate it or assess yourself. Pass with a named selection, 80% reading and at least Secure in every category.</p>
+ ${[c===6?'Gesture clarity':'Sound & ease','Pulse & recovery',c===6?'Cues and releases':c===5?'Limb balance':'Pitch or voicing','Expression & continuity'].map((x,j)=>`<label>${x} <select name="j${j}" required><option value="">Rate</option>${studioData.rubricLevels.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>`).join('')}
  <button class=primary>Save self-assessment</button><p id=verdict role=status>${safeName(r.result||'')}</p><div id=advance>${advanceLink(n)}</div></form><p>Sync status in Progress · Independent study program</p></div>`
 }
 function advanceLink(n){return recordFor(n).passed?`<button type=button onclick="go('${n%4===3?'progress':'academy/'+(n+1)}')">✓ Passed · ${n%4===3?'View record':'Next semester'} →</button>`:''}
@@ -51,20 +51,22 @@ function juryResult(n,f){
  if(!(r.best>=80))issues.push('Repeat the reading exam.')
  scores.forEach((v,i)=>{if(!v)issues.push('Revisit '+f.querySelectorAll('label')[i].firstChild.textContent.trim()+'.')})
  const result=new Date().toLocaleDateString('en-GB')+' · '+scores.map(x=>studioData.rubricLevels[x]).join(' / ')+' · '+(issues.join(' ')||'Semester passed.')
- logActivity(names[n>>2]+' · '+levels[n%4]+' · Jury · '+result)
+ logActivity(courseNames[n>>2]+' · '+levels[n%4]+' · Jury · '+result)
  storeTerm(n,{result,passed:!!r.passed||!issues.length})
  $('#verdict').textContent=result;$('#advance').innerHTML=advanceLink(n)
 }
 let sheetTest,labTimer,micStream,labEpoch=0
 function newExam(n){
- const l=n%4,drums=n>=20
- const bank=drums?['Quarter','Half','Whole','Eighth'].slice(0,l>=2?4:l?3:2):['C4','D4','E4','F4','G4','A4','B4','C5','D5','E5','F5'].slice(0,[5,7,9,11][l])
+ const l=n%4,course=n>>2,drums=course===5
+ const clef=course===7?'alto':course===8?'bass':'treble'
+ const bank=drums?['Quarter','Half','Whole','Eighth'].slice(0,l>=2?4:l?3:2):(course===7?'D3 E3 F3 G3 A3 B3 C4 D4 E4 F4 G4'.split(' '):course===8?'E2 F2 G2 A2 B2 C3 D3 E3 F3 G3 A3'.split(' '):['C4','D4','E4','F4','G4','A4','B4','C5','D5','E5','F5']).slice(0,[5,7,9,11][l])
  const notes=[],bars=2+l
  let html=''
  for(let b=0;b<bars;b++){
   let left=4
   let svg='<svg viewBox="0 0 320 116" aria-label="Measure '+(b+1)+'">'+seq(5).map(i=>`<path d="M4 ${32+i*12}H315" stroke="#223e34"/>`).join('')+'<path d="M315 32V80" stroke="black"/>'
-  if(!drums)svg+='<path fill="none" stroke="black" stroke-width="2.3" d="M23 79 C8 74 17 55 30 65 C41 76 25 91 13 79 C-5 60 40 43 26 17 C12 25 25 61 29 91 Q29 106 16 99"/><circle cx="17" cy="97" r="4"/>'
+  if(clef!=='treble')svg+=staffClef(clef)
+  else if(!drums)svg+='<path fill="none" stroke="black" stroke-width="2.3" d="M23 79 C8 74 17 55 30 65 C41 76 25 91 13 79 C-5 60 40 43 26 17 C12 25 25 61 29 91 Q29 106 16 99"/><circle cx="17" cy="97" r="4"/>'
   else svg+='<path stroke="black" stroke-width="5" d="M17 44V68 M26 44V68"/>'
   svg+='<text x="40" y="54" font-size="24">4</text><text x="40" y="78" font-size="24">4</text>'
   while(left){
@@ -90,13 +92,13 @@ function examButtons(){
  }
  const misses=notes.flatMap((x,i)=>x===answers[i]?[]:[(i+1)+' → '+x])
  const score=Math.round(100*(1-misses.length/notes.length)),best=Math.max(recordFor(n).best||0,score)
- logActivity(names[n>>2]+' · '+levels[n%4]+' · Sight-reading '+score+'%')
+ logActivity(courseNames[n>>2]+' · '+levels[n%4]+' · Sight-reading '+score+'%')
  storeTerm(n,{best})
  $('#best').textContent='Best score · '+best+'% · Pass at 80%'
  $('#answerBox').textContent=score+'% · '+(misses.length?'Corrections by note number · '+misses.join(', '):'All correct')
 }
 function pitchPanel(c){
- const start=[60,62,40,60,71][c]
+ const start=[60,62,40,60,71,60,60,55,43,60,63,79][c]
  return `<h2>Pitch studio</h2><p>Play or sing one sustained note. The microphone is analyzed on this device only. No audio is saved or uploaded. Stops after one minute.</p>
  <label>Sounding pitch <select id=goal>${seq(49).map(j=>`<option value="${36+j}" ${36+j===start?'selected':''}>${nameOf(36+j)}</option>`).join('')}</select></label>
  <button onclick="stop();voice=instrumentTone(${c},+$('#goal').value,1)">Hear target</button> <button onclick="listenPitch()">Start mic</button> <button onclick="stopLab()">Stop</button><div id=pitchOut class=readout>Ready</div>`
@@ -167,4 +169,10 @@ function pulseTest(){
    msg.textContent='Average beat interval error · '+Math.round(err)+' ms · '+(err<60?'Steady pulse':'Count the eighth notes and try again.')
   }
  }
+}
+
+function staffClef(clef){
+ // Staff lines are at 32, 44, 56, 68 and 80. Reference lines F3 and C4.
+ if(clef==='bass')return '<path fill="currentColor" d="M10 44C10 26 39 24 39 45Q39 66 9 77Q33 61 32 44C32 29 14 29 12 43Z"/><circle cx="15" cy="44" r="5"/><circle cx="44" cy="38" r="2.5"/><circle cx="44" cy="50" r="2.5"/>'
+ return '<path stroke="currentColor" stroke-width="5" d="M10 32V80"/><path stroke="currentColor" stroke-width="2" d="M16 32V80"/><path fill="none" stroke="currentColor" stroke-width="3" d="M23 39C23 28 38 30 36 43Q35 52 26 49L20 56L26 63Q35 60 36 69C38 82 23 84 23 73"/>'
 }
