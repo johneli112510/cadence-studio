@@ -71,7 +71,7 @@ const instrumentTone=(()=>{
   noise.buffer=noiseBuffer;noise.loop=true
   band.type='bandpass';band.frequency.value=Math.min(5900,2*f+(c===8?540:pluck?3200:950));band.Q.value=1.7
   level.gain.setValueAtTime(texture,t)
-  if(pluck)level.gain.exponentialRampToValueAtTime(.0001,t+.045)
+  if(pluck)level.gain.exponentialRampToValueAtTime(.0001,Math.min(end,t+.045))
   noise.connect(band);band.connect(level);level.connect(env);sources.push(noise)
   for(const src of sources){src.start(t);src.stop(end)}
   let done=false
@@ -81,7 +81,7 @@ const instrumentTone=(()=>{
    done=true
    const now=ctx.currentTime
    out.gain.setTargetAtTime(0,now,.005)
-   for(const src of sources)src.stop(Math.min(end,now+.03))
+   if(now<end)for(const src of sources)src.stop(Math.min(end,now+.03))
   }}
  }
 })()
