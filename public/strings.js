@@ -4,8 +4,8 @@ window.stringStudio=function(c,lesson=-1){
  if(![1,2].includes(c)||!available(c)||document.getElementById('strings'))return
  stop();endTheory();endDrone();resetEar();stopLab()
  const violin=c===1,tuning=violin?[55,62,69,76]:[40,45,50,55,59,64]
- const options=violin?['First position','Second position','Third position','Fifth position']:['Frets 1–5','Frets 5–9','Frets 8–12']
- const starts=violin?[1,3,5,8]:[1,5,8]
+ const options=violin?['First position','Second position','Third position','Fifth position']:['Frets 1–5','Frets 5–9','Frets 8–12','Frets 4–8']
+ const starts=violin?[1,3,5,8]:[1,5,8,4]
  const chordData=[
   ['Em','022000','023000'],['Am','x02210','x02310'],['C','x32010','x32010'],
   ['G','320003','210003'],['D','xx0232','xx0132'],['A','x02220','x01230'],
@@ -63,6 +63,7 @@ window.stringStudio=function(c,lesson=-1){
  info.setAttribute('role','status')
  bar.append(el('strong',names[c]+' fingerboard'),button('Close',()=>box.close()))
  menu.append(drill,position);actions.append(listen,guide,strum,speed,stopBtn)
+ const chord=violin?()=>null:studioChords.picker(menu,[drill,position],load)
  box.append(bar)
  if(lesson>=0&&lesson<48)box.append(el('small',courses[c][lesson][0]))
  box.append(menu,board,info,shapeLine,actions,help)
@@ -143,12 +144,13 @@ window.stringStudio=function(c,lesson=-1){
   }
   board.classList.toggle('fretted',!violin)
   shapeLine.hidden=!shape
-  shapeLine.textContent=shape?'Low to high · '+shape.toUpperCase().split('').join('  '):''
-  help.textContent=violin?'Highest string on top. Columns count semitones from open. Small numbers suggest fingers 1–4. Spacing is schematic.':shape?'Green dots show the shape. Small numbers indicate fingers. 0 open · × mute. Play along from the lowest sounding string.':'High E on top. Small numbers suggest fingers 1–4. Notes show sounding pitch.'
+  shapeLine.textContent=shape?exercise[0]+(chord()?' · '+studioChords.spelling(...chord()):'')+' · Low to high · '+shape.toUpperCase().split('').join('  '):''
+  help.textContent=violin?'Highest string on top. Columns count semitones from open. Small numbers suggest fingers 1–4. Spacing is schematic.':shape?'Green dots show the shape. Small numbers indicate fingers. 0 open · × mute. Repeated 1 means an index barre. Play along from the lowest sounding string.':'High E on top. Small numbers suggest fingers 1–4. Notes show sounding pitch.'
   listen.disabled=guide.disabled=!exercise;strum.hidden=!shape
  }
  function load(){
-  exercise=drills[drill.selectedIndex-1]
+  const choice=chord()
+  exercise=choice?studioChords.guitar(...choice,chordData):drills[drill.selectedIndex-1]
   if(exercise)position.selectedIndex=exercise[1]
   sequence=!exercise?[]:exercise[4]?Array.from(exercise[4],(n,s)=>n==='x'?null:code(s,+n)).filter(Boolean):exercise[2].split(' ')
   draw()

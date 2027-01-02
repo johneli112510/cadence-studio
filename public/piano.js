@@ -120,6 +120,13 @@ function grandPiano(lesson=-1){
  controls.append(prev,span,next,pedal)
  const demo=button('Listen',()=>begin('listen')),guide=button('Your turn',()=>begin('guide'))
  transport.append(drill,demo,guide)
+ let priorSpan=null
+ const chord=studioChords.picker(transport,[drill],load)
+ transport.append(demo,guide)
+ transport.classList.add('gpPractice')
+ drill.style.flexBasis='110px'
+ for(const s of transport.querySelectorAll('select'))s.style.minWidth='75px'
+ transport.querySelector('[aria-label="Chord type"]').style.minWidth='124px'
  vol.type='range';vol.min=0;vol.max=100;vol.value=70;try{vol.value=localStorage.getItem(storageName('grandVolume'))??70}catch{}
  vol.setAttribute('aria-label','Piano volume')
  vol.oninput=()=>{engine?.level(vol.value/100);try{localStorage.setItem(storageName('grandVolume'),vol.value)}catch{}}
@@ -157,9 +164,9 @@ function grandPiano(lesson=-1){
   const active=new Set([...held.values()].map(v=>v.m))
   keys.forEach((k,m)=>{
    k.classList.toggle('pressed',active.has(m)||mode==='listen'&&lit.includes(m))
-   k.classList.toggle('target',mode==='guide'&&lit.includes(m)&&!matched.has(m))
+   k.classList.toggle('target',mode==='guide'&&lit.includes(m)&&!matched.has(m)||!mode&&chord()&&sequence[0]?.includes(m)&&!active.has(m))
   })
-  if(!mode)status.textContent=active.size?[...active].sort((a,b)=>a-b).map(nameOf).join(' · '):nameOf(start)+' – '+nameOf(start+range())+'   ·   Play freely or choose an exercise'
+  if(!mode)status.textContent=active.size?[...active].sort((a,b)=>a-b).map(nameOf).join(' · '):chord()&&sequence.length?studioChords.spelling(...chord())+' · Right hand '+(sequence[0].length===3?'1–3–5':'1–2–3–5'):nameOf(start)+' – '+nameOf(start+range())+'   ·   Play freely or choose an exercise'
  }
  function release(id){
   const v=held.get(id)
@@ -179,6 +186,19 @@ function grandPiano(lesson=-1){
  span.onchange=()=>move(0)
  function load(){
   reset()
+  const choice=chord()
+  prev.disabled=next.disabled=span.disabled=!!choice
+  if(choice){
+   priorSpan??=span.selectedIndex
+   const [r,q]=choice
+   sequence=[studioChords.intervals[q].map(i=>60+r+i)]
+   start=60
+   span.selectedIndex=sequence[0].at(-1)>72?1:0
+   draw()
+   prev.disabled=next.disabled=true
+   return
+  }
+  if(priorSpan!==null){span.selectedIndex=priorSpan;priorSpan=null}
   sequence=drills[drill.selectedIndex][1].split(' ').map(s=>s==='-'?[]:s.split('+').map(Number))
   const low=Math.min(...sequence.flat()),high=Math.max(...sequence.flat())
   start=Math.floor(low/12)*12
@@ -189,15 +209,15 @@ function grandPiano(lesson=-1){
  function advance(){
   matched.clear()
   if(step===sequence.length){
-   const done=mode==='guide';reset();status.textContent=done?'Complete · '+drill.selectedOptions[0].text:'Ready for your turn';return
+   const done=mode==='guide';reset();status.textContent=done?'Complete · '+(chord()?sequence[0].map(nameOf).join(' + '):drill.selectedOptions[0].text):'Ready for your turn';return
   }
   lit=sequence[step]
-  const beat=60000/Number(tempo.value)/(drill.selectedIndex===23?3:1)
+  const beat=60000/Number(tempo.value)/(!chord()&&drill.selectedIndex===23?3:1)
   status.textContent=(step+1)+' / '+sequence.length+'   ·   '+(lit.map(nameOf).join(' + ')||'Rest')
   paint()
   if(mode==='listen'){
-   const playing=lit.map((m,i)=>synth().strike(m,drill.selectedIndex===22&&i<lit.length-1?.4:.85))
-   finish=setTimeout(()=>{playing.forEach(v=>v.mute());lit=[];paint()},beat*(drill.selectedIndex===6?.35:drill.selectedIndex===7&&step%2?.58:.92))
+   const playing=lit.map((m,i)=>synth().strike(m,!chord()&&drill.selectedIndex===22&&i<lit.length-1?.4:.85))
+   finish=setTimeout(()=>{playing.forEach(v=>v.mute());lit=[];paint()},beat*(!chord()&&drill.selectedIndex===6?.35:!chord()&&drill.selectedIndex===7&&step%2?.58:.92))
   }
   if(mode==='listen'||!lit.length)timeout=setTimeout(()=>{step++;advance()},beat)
  }
