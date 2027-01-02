@@ -37,7 +37,7 @@ function instrumentTools(c){
  return `<h2>First position</h2><p>Tap a note to hear it. Each row starts on an open string. Numbers show the left-hand finger.</p>
  <div id=pitchGrid style="display:grid;grid-template-columns:repeat(${offsets.length},minmax(0,1fr));gap:3px;text-align:center">
  ${fingers.map(f=>'<b style="font-size:12px">'+f+'</b>').join('')}
- ${tuning.map(m=>offsets.map((n,j)=>`<button style="min-height:44px;padding:0;font-size:13px;margin:0" class="${j?'outline':'primary'}" aria-label="${nameOf(m)} string, ${fingers[j]}, ${nameOf(m+n)}" onclick="stop();voice=tone(${m+n},1.3);$('#playedPitch').textContent=this.getAttribute('aria-label')">${nameOf(m+n)}</button>`).join('')).join('')}</div>
+ ${tuning.map(m=>offsets.map((n,j)=>`<button style="min-height:44px;padding:0;font-size:13px;margin:0" class="${j?'outline':'primary'}" aria-label="${nameOf(m)} string, ${fingers[j]}, ${nameOf(m+n)}" onclick="stop();voice=instrumentTone(${c},${m+n},1.3);$('#playedPitch').textContent=this.getAttribute('aria-label')">${nameOf(m+n)}</button>`).join('')).join('')}</div>
 `
 }
 
@@ -47,7 +47,7 @@ function ukuleleTools(){
  return `<h2>Ukulele fretboard</h2><p>Tap a fret to hear its pitch. Rows run from string 4 to 1 in high G tuning. Choose a chord to highlight its shape.</p>
  <div id=pitchGrid style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center">
  ${['Open',1,2,3,4].map(x=>'<b>'+x+'</b>').join('')}
- ${ukeOpen.map((m,j)=>seq(5).map(n=>`<button style="min-height:44px;margin:0;padding:0" class=outline aria-label="String ${4-j}, fret ${n}, ${nameOf(m+n)}" onclick="stop();voice=tone(${m+n},1);$('#playedPitch').textContent=this.getAttribute('aria-label')">${nameOf(m+n)}</button>`).join('')).join('')}</div>
+ ${ukeOpen.map((m,j)=>seq(5).map(n=>`<button style="min-height:44px;margin:0;padding:0" class=outline aria-label="String ${4-j}, fret ${n}, ${nameOf(m+n)}" onclick="stop();voice=instrumentTone(9,${m+n},1);$('#playedPitch').textContent=this.getAttribute('aria-label')">${nameOf(m+n)}</button>`).join('')).join('')}</div>
  <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:12px">${Object.keys(ukeShapes).map(k=>`<button class=outline style="min-width:44px;min-height:44px" onclick="playShape('${k}')">${k}</button>`).join('')}</div>`
 }
 let chordVoices=[]
@@ -56,7 +56,7 @@ function playShape(key){
  const shape=ukeShapes[key]
  const cells=$('#pitchGrid').querySelectorAll('button')
  cells.forEach((b,i)=>b.className=i%5===Number(shape[Math.floor(i/5)])?'primary':'outline')
- chordVoices=ukeOpen.map((n,i)=>tone(n+Number(shape[i]),1.2))
+ chordVoices=ukeOpen.map((n,i)=>instrumentTone(9,n+Number(shape[i]),1.2))
  $('#playedPitch').textContent=key+' · Frets from G to A · '+[...shape].join(' – ')
 }
 // Written C4 sounds as Eb3 on alto sax. Soprano recorder sounds an octave higher.
@@ -73,7 +73,7 @@ function windTools(c){
 function windPitch(c,m,b){
  stop()
  const sounding=concertPitch(c,m)
- voice=tone(sounding,1.5)
+ voice=instrumentTone(c,sounding,1.5)
  for(const key of $('#pitchGrid').children)key.className=key===b?'primary':'outline'
  const label=c===10&&sounding%12===3?'E♭'+(Math.floor(sounding/12)-1):nameOf(sounding)
  $('#playedPitch').textContent='Written '+b.textContent+' · Sounds '+label

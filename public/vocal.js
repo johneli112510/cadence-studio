@@ -97,7 +97,7 @@ window.vocalStudio=function(lesson=-1){
   function tick(){
    if(step===pattern.length){finish('Your turn');return}
    mark(step);large.textContent=nameOf(pattern[step]);detail.textContent='Listen · '+(step+1)+' / '+pattern.length
-   osc=tone(pattern[step++],ms*.0009)
+   osc=instrumentTone(3,pattern[step++],ms*.0009)
   }
   tick();timer=setInterval(tick,ms)
  }
@@ -182,7 +182,7 @@ window.vocalStudio=function(lesson=-1){
   if(+roots.value>top)roots.value=String(top)
   minus.disabled=roots.selectedIndex===0;plus.disabled=+roots.value>=top
   pattern=offsets.map(x=>+roots.value+x)
-  targets=pattern.map((n,i)=>btn(nameOf(n),()=>{render();mark(i);osc=tone(n,1);large.textContent=nameOf(n)}))
+  targets=pattern.map((n,i)=>btn(nameOf(n),()=>{render();mark(i);osc=instrumentTone(3,n,1);large.textContent=nameOf(n)}))
   track.append(...targets)
   large.textContent='Start on '+nameOf(pattern[0]);detail.textContent='Listen first, then match each note at your own pace.'
   actions.append(btn('Listen',listen),btn('Sing with mic',()=>microphone(null)))

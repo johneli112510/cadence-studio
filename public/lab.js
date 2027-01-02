@@ -34,9 +34,9 @@ const mainStudio=(()=>{
  }
  const button=(c,id)=>`<button class="outline studioLink" onclick="go('studioLab/${c}${id===undefined?'':'/'+id}')">${courseNames[c]} Studio →</button>`
  const select=(id,label,list)=>`<label>${label} <select id="${id}">${list.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>`
- function sound(pitches){
+ function sound(c,pitches){
   stop()
-  chordVoices=pitches.map(m=>tone(m,1.45))
+  chordVoices=pitches.map(m=>instrumentTone(c,m,1.45))
  }
  function winds(c){
   const sax=c===10,low=sax?58:60
@@ -52,7 +52,7 @@ const mainStudio=(()=>{
    $('#labHands').innerHTML=diagram(c,current)
    for(const b of main.querySelectorAll('[data-midi]'))b.setAttribute('aria-pressed',+b.dataset.midi===current)
   }
-  $('#repeatPitch').onclick=()=>sound([concertPitch(c,current)])
+  $('#repeatPitch').onclick=()=>sound(c,[concertPitch(c,current)])
   for(const b of main.querySelectorAll('[data-midi]'))b.onclick=()=>{current=+b.dataset.midi;show();$('#repeatPitch').click()}
   show()
  }
@@ -94,11 +94,11 @@ const mainStudio=(()=>{
     grid.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))
     $('#labNote').textContent=b.getAttribute('aria-label')
     if(!uke)last=[+b.dataset.tone]
-    sound([+b.dataset.tone])
+    sound(c,[+b.dataset.tone])
    })
   }
-  $('#repeatPitch').onclick=()=>sound(last)
-  for(const el of main.querySelectorAll('#labBody select'))el.onchange=()=>{draw(el.id!=='windowFret');if(el.id!=='windowFret')sound(last)}
+  $('#repeatPitch').onclick=()=>sound(c,last)
+  for(const el of main.querySelectorAll('#labBody select'))el.onchange=()=>{draw(el.id!=='windowFret');if(el.id!=='windowFret')sound(c,last)}
   draw(true)
  }
  function open(c){

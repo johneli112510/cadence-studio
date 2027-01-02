@@ -99,7 +99,7 @@ function pitchPanel(c){
  const start=[60,62,40,60,71][c]
  return `<h2>Pitch studio</h2><p>Play or sing one sustained note. The microphone is analyzed on this device only. No audio is saved or uploaded. Stops after one minute.</p>
  <label>Sounding pitch <select id=goal>${seq(49).map(j=>`<option value="${36+j}" ${36+j===start?'selected':''}>${nameOf(36+j)}</option>`).join('')}</select></label>
- <button onclick="tone(+$('#goal').value,1)">Hear target</button> <button onclick="listenPitch()">Start mic</button> <button onclick="stopLab()">Stop</button><div id=pitchOut class=readout>Ready</div>`
+ <button onclick="stop();voice=instrumentTone(${c},+$('#goal').value,1)">Hear target</button> <button onclick="listenPitch()">Start mic</button> <button onclick="stopLab()">Stop</button><div id=pitchOut class=readout>Ready</div>`
 }
 function stopLab(){
  labEpoch++;clearInterval(labTimer)
