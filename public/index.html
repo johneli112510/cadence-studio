@@ -35,9 +35,9 @@ async function signOut(){
 }
 </script><header><div><div class=brand><svg viewBox="0 0 36 36" stroke="#1e5742" stroke-width="4" stroke-linecap="round"><path d="M3 16v6M10 10v17M17 4v28M24 9v16M31 14v5"/></svg>Cadence</div><nav></nav><div id=accountMenu><a href="/admin" style="color:inherit" id=adminLink>Admin</a> <button onclick="signOut()">Sign out</button></div></div></header><script>if(!owner)document.getElementById('adminLink').remove();if(!member)document.getElementById('accountMenu').remove()</script><main></main><footer><details id=soundSettings ontoggle="if(!this.open)soundMessage('')"><summary>Sound settings</summary><div class=soundActions><button class=outline onclick="checkSound()">♪ Test sound</button> <button class=outline onclick="checkSound(true)">Media output</button></div><div role=status id=soundStatus hidden style="padding:8px 0;font-size:14px"></div></details></footer><dialog></dialog>
 <style>.conservatory{border-top:4px solid #b79052}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px}.steps button{text-align:left;background:#eeeae1;color:#214638;padding:12px 8px}.steps [aria-pressed=true]{background:#164c40;color:white}.conservatory details,#review details{margin:16px 0;border-top:1px solid #ddd;padding-top:14px}.conservatory button,#review button{margin:3px 0}.conservatory summary,#review summary{cursor:pointer;font-weight:600}#review label{display:block;margin:16px 0}#review select{width:100%;margin-top:6px}#review input{width:86px}.steps,#review{scroll-margin-top:90px}</style>
-<link rel="stylesheet" href="/harmony.css?v=2700"><script src="/stringclass.js?v=2822"></script><script src="/podium.js?v=2822"></script><script src="/skills.js?v=2800"></script><script src="/harmony.js?v=2700"></script><link rel="stylesheet" href="/vocal.css?v=2600"><script src="/vocal.js?v=2600"></script><link rel="stylesheet" href="/drumstudio.css?v=2500"><script src="/drumstudio.js?v=2500"></script><link rel="stylesheet" href="/flute.css?v=2400"><script src="/flute.js?v=2400"></script><link rel="stylesheet" href="/strings.css?v=2300"><script src="/strings.js?v=2300"></script><link rel="stylesheet" href="/piano.css?v=2200"><script src="/piano.js?v=2200"></script><link rel="stylesheet" href="reader.css?v=2823"><script src="/exams.js?v=2000"></script><script src="sync.js?v=2800"></script><script>/*MEMBER_LIBRARY*/</script><script src="theory.js?v=2700"></script><script src="ink.js?v=2823"></script><script src="reader.js?v=2823"></script><script src="sound.js?v=191"></script><script src="manage.js?v=2802"></script><script src="repertoire.js?v=2803"></script><script src="scores.js?v=2803"></script><script src="academy.js?v=2801"></script><script src="studio.js?v=2001"></script><script src="cloud.js?v=2822"></script><script>
+<link rel="stylesheet" href="/harmony.css?v=2700"><script src="/stringclass.js?v=2830"></script><script src="/podium.js?v=2822"></script><script src="/skills.js?v=2800"></script><script src="/harmony.js?v=2700"></script><link rel="stylesheet" href="/vocal.css?v=2600"><script src="/vocal.js?v=2600"></script><link rel="stylesheet" href="/drumstudio.css?v=2500"><script src="/drumstudio.js?v=2500"></script><link rel="stylesheet" href="/flute.css?v=2400"><script src="/flute.js?v=2400"></script><link rel="stylesheet" href="/strings.css?v=2300"><script src="/strings.js?v=2300"></script><link rel="stylesheet" href="/piano.css?v=2200"><script src="/piano.js?v=2200"></script><link rel="stylesheet" href="reader.css?v=2823"><script src="/exams.js?v=2000"></script><script src="sync.js?v=2800"></script><script>/*MEMBER_LIBRARY*/</script><script src="theory.js?v=2700"></script><script src="ink.js?v=2823"></script><script src="reader.js?v=2823"></script><script src="sound.js?v=191"></script><script src="manage.js?v=2802"></script><script src="repertoire.js?v=2803"></script><script src="scores.js?v=2803"></script><script src="academy.js?v=2801"></script><script src="studio.js?v=2001"></script><script src="cloud.js?v=2830"></script><script>
 const names=['Piano','Violin','Guitar','Singing','Flute','Drums']
-const courseNames=[...names,'Conducting','Viola','Cello']
+const courseNames=[...names,'Conducting','Viola','Cello','Ukulele','Alto Saxophone','Recorder']
 const {courses,study,projects,books:allowedBooks,revision:policyVersion}=window.memberLibrary
 // Preserve the original 36 IDs so saved notes, reviews and bookmarks stay attached.
 const lessonId=(c,i)=>c>=6?48*c+i:i<6?c*6+i:36+c*42+i-6
@@ -99,10 +99,10 @@ courses[6].forEach(([,pages],i)=>{
  })
  study[lessonId(6,i)]=[keys,'']
 })
-for(const c of [7,8])courses[c].forEach(([,page],i)=>{
+for(let c=7;c<courses.length;c++)courses[c].forEach(([,page],i)=>{
  study[lessonId(c,i)]=[bookAllowed(c+4)?[(c+4)+'-'+page]:[],'']
 })
-const lessonCount=432,assigned=courses.flat().length
+const lessonCount=576,assigned=courses.flat().length
 const kit={H:'Hi-hat',S:'Snare',K:'Kick',T:'Tom'}
 let drumTimer,bar
 function hit(k){
@@ -164,7 +164,7 @@ function count(c){return courses[c].filter((_,i)=>state.done[lessonId(c,i)]).len
 function wave(){return `<svg class=wave viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#edcc8f">${seq(36).map(i=>`<path opacity="${i%7===0?.7:.29}" stroke-width=".8" d="M-30 ${286+i*3} C220 ${330-i*7},255 ${-30+i*10},660 ${-15+i*6}"/>`).join('')}${[[179,194,-10],[305,142,12],[470,103,-14],[398,217,10]].map(([x,y,a],i)=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${i===1?1.15:.76})" fill="#f1d197"><ellipse rx="13" ry="9" transform="rotate(-23)"/><path stroke-width="3" d="M11 -3V-66"/>${i%2?'':'<path d="M11 -66q37 26 13 48q11-21-13-29z"/>'}</g>`).join('')}</svg>`}
 function toolkit(){return '<div class=tools><button class=tool onclick="grandPiano()"><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width="1.6"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M12 4v16M17 4v16M6 5h2v8H6zM11 5h2v8h-2z" fill="currentColor"/></svg><div>Grand piano<span>Play and follow the keys</span></div></button>'+tools.map((t,i)=>`<button class=tool onclick="tool(${i})"><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width="1.7" stroke-linecap=round><path d="${paths[i]}"/></svg><div>${t}<span>${['Keep a steady beat','Check a note','Set a focus session'][i]}</span></div></button>`).join('')+'</div>'}
 function card(n,c){
- const cover=['flute','drums','conducting','viola','cello'][c-4]
+ const cover=['flute','drums','conducting','viola','cello','ukulele','saxophone','recorder'][c-4]
  const background=cover?'background:url('+cover+'.webp) center/cover':'background-position:'+c%2*100+'% '+(c<2?18:82)+'%'
  return `<button class=card onclick="go('course/${c}')"><div class=photo style="${background}"></div><div class=info><div class=row><h3>${n}</h3><span class=circle>›</span></div><p>${count(c)} of 48 lessons complete</p><div class=bar><i style="width:${count(c)/48*100}%"></i></div></div></button>`}
 function go(h){location.hash=h}
@@ -177,7 +177,7 @@ function listing(c){
  const active=lessonCourse(state.last)===c?lessonIndex(state.last):Math.max(0,first)
  return seq(4).map(l=>semesterList(c,l,l===Math.floor(active/12))).join('')
 }
-const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1','Your Guide to Basic Conducting · Frank K. Hukporti','Conducting Technique · Brock McElheran','Essential Elements · Viola','O’Connor Method · Cello Book 1']
+const titles=['Adult Piano Adventures · Book 1','Drum Book','Essential Elements · Flute 1','Key Signature Chart','A Piano Course for Adults','String Builder · Violin 1','Guitar Scales · Fretboard Diagrams','Voice Lessons Handbook · Mick Jutila','Essential Elements 2000 · Violin 1','Your Guide to Basic Conducting · Frank K. Hukporti','Conducting Technique · Brock McElheran','Essential Elements · Viola','O’Connor Method · Cello Book 1','Essential Elements · Ukulele','Essential Elements · Alto Saxophone','Essential Elements · Recorder']
 const embedded=document.getElementById('privatePages')
 let scans=embedded?JSON.parse(embedded.textContent):null
 const allRefs=[...new Set(study.flatMap(s=>s[0]))]
@@ -249,7 +249,7 @@ async function importPages(file){
   const html=await file.text(),tag='<script id="privatePages" type="application/json">',i=html.indexOf(tag)
   if(i<0)throw Error()
   let data=JSON.parse(html.slice(i+tag.length,html.indexOf('<',i+tag.length)))
-  if(!allRefs.filter(k=>!k.startsWith('7-')&&!k.startsWith('8-')&&!k.startsWith('9-')&&!k.startsWith('10-')&&!k.startsWith('11-')&&!k.startsWith('12-')).every(k=>typeof data[k]==='string'&&data[k].startsWith('/9j/')))throw Error()
+  if(!allRefs.filter(k=>Number(k.split('-')[0])<7).every(k=>typeof data[k]==='string'&&data[k].startsWith('/9j/')))throw Error()
   scans=Object.fromEntries(allRefs.filter(k=>typeof data[k]==='string'&&data[k].startsWith('/9j/')).map(k=>[k,data[k]]))
   let saved=true
   try{await localPages('put',scans)}catch{saved=false}
@@ -302,8 +302,8 @@ let ids=seq(lessonCount).filter(k=>available(lessonCourse(k))&&(state.done[k]||s
 $('section').innerHTML=ids.map(k=>`<button class=item onclick="go('lesson/${k}')">${courseNames[lessonCourse(k)]} · ${courses[lessonCourse(k)][lessonIndex(k)][0]} ${state.done[k]?'&#10003; '+state.done[k]:''}<div class=muted style="white-space:pre-wrap;overflow-wrap:anywhere" id="j${k}"></div></button>`).join('')||'<p>Complete a lesson or write a practice note to see it here.</p>'
 ids.forEach(k=>$('#j'+k).textContent=[state.notes[k],lastReview(k)].filter(Boolean).join('\n'))
 }
-else if(page==='course'&&id>=7)bowedPage(id)
-else if(page==='lesson'&&c>=7)bowedPage(c,id)
+else if(page==='course'&&id>=7)practiceCourse(id)
+else if(page==='lesson'&&c>=7)practiceCourse(c,id)
 else if(page==='course'&&id===6)main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>Conducting</h1><p>${count(6)} of 48 lessons complete</p><p>Practice with a mirror, a baton or your hands. Use the beat trainer alone, then lead a partner or ensemble.</p>${listing(6)}${scoreLink()}</div>`
 else if(page==='lesson'&&c===6){state.last=id;state.started=true;save();podium.lesson(id)}
 else if(page==='course')main.innerHTML=`<div class=lesson><button class=back onclick="go('lessons')">← All courses</button><h1>${names[id]}</h1><p>${count(id)} of 48 lessons complete</p>${id===0?'<button class=outline onclick="grandPiano()">Grand piano</button> ':[1,2].includes(id)?`<button class=outline onclick="stringStudio(${id})">${names[id]} fingerboard</button> `:id===4?'<button class=outline onclick="fluteStudio()">Flute studio</button> ':id===5?'<button class=outline onclick="drumStudio()">Drum studio</button> ':id===3?'<button class=outline onclick="vocalStudio()">Vocal studio</button> ':''}${scoreLink(id)}${termLink(id)}${studioIntro(id)}${listing(id)}<p class=muted>Book practice · ${[...new Set(study.slice(6*id,6*id+6).flatMap(s=>s[0].map(k=>titles[k.split("-")[0]])))].join(" / ")}</p></div>`
@@ -333,7 +333,7 @@ function violinLabel(n){return state.last>=6&&state.last<12?`<br><span style="fo
 function drawNotes(){$('.notes').innerHTML=pattern.map(n=>{let m=12*(1+Number(n.slice(-1)))+chrom.indexOf(n.slice(0,-1))+shift;return `<button data-midi="${m}" onclick="stop();tone(${m})">${nameOf(m)}${violinLabel(n)}</button>`}).join('')}
 
 function tone(m,d=.8){audio();let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.value=440*2**((m-69)/12);o.connect(g);g.connect(bus);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.17,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start();o.stop(t+d);return o}
-function stop(){stopDrums();clearTimeout(play);play=null;voice?.stop();voice=null;$('.on')?.classList.remove('on');if($('#listen'))$('#listen').textContent='▶ Play sequence'}
+function stop(){chordVoices.forEach(o=>o.stop());chordVoices=[];stopDrums();clearTimeout(play);play=null;voice?.stop();voice=null;$('.on')?.classList.remove('on');if($('#listen'))$('#listen').textContent='▶ Play sequence'}
 function example(){if(play)return stop();audio();$('#listen').textContent='■ Stop';let k=0,bs=document.querySelectorAll('.notes button');function next(){$('.on')?.classList.remove('on');if(k===bs.length)return stop();let b=bs[k++];b.classList.add('on');voice=tone(+b.dataset.midi,55/state.bpm);play=setTimeout(next,60000/state.bpm)}next()}
 let end,timer
 document.body.insertAdjacentHTML('beforeend','<button hidden class=primary id=clock style="position:fixed;right:16px;bottom:16px" onclick="tool(2)"></button>')

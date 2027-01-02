@@ -2,7 +2,7 @@ const base = {'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nos
 const json = (value,status=200)=>Response.json(value,{status,headers:base})
 const fail = (error,status)=>json({error},status)
 
-const valid=id=>/^(?:[0-9]|1[0-2]|[a-f0-9]{32})$/.test(id)
+const valid=id=>/^(?:[0-9]|1[0-5]|[a-f0-9]{32})$/.test(id)
 
 function restricted(o){
  const access=o.customMetadata?.access
